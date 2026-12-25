@@ -17,7 +17,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/iOS-17%2B-181920?style=flat-square&logo=apple&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0%20(build%207)-7c3aed?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0%20(build%208)-7c3aed?style=flat-square" />
   <img alt="Toolchain" src="https://img.shields.io/badge/built%20with-SwiftPM%20%2B%20xtool-2563eb?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" />
 </p>
@@ -29,6 +29,7 @@
 Apple’s built-in Writing Tools hide behind extra menus and rewrite casual texts like corporate HR emails. **Reword** is a full everyday QWERTY keyboard that puts human-sounding writing tools in one calm line right above your keys.
 
 - **Full daily QWERTY:** Lowercase unshifted keys, `123` / `#+=` pages, configurable key height/gap/radius/font/feedback, one-hand layout, smart punctuation, corrections after Space, and cursor scrubbing.
+- **Quick punctuation** — Hold the key beside Space for 120 ms or swipe up immediately. Slide to choose and lift to insert. Drag down to cancel. In Keyboard > Spacebar shortcuts, choose the tap key, set the delay from 80 to 300 ms, and reorder 6–8 symbols. Fast typing changes letter timing independently.
 - **20 built-in writing actions:** `Fix`, `Improve`, `Humanize`, `Reply`, `Rewrite`, `Professional`, `Casual`, `Shorten`, `Expand`, `Simplify`, `Make clearer`, `Summarize`, `Explain`, `Answer`, `Explain code`, `Translate`, `Hinglish`, `Tone`, `Split`, and `Custom` — plus saved custom prompts and a toolbar editor.
 - **Human tone guardrails:** 5 personas (`Auto`, `Boss`, `Client`, `Friend`, `Bae`), your own writing samples, and an Anti-AI cliché filter.
 - **4 studio themes + Auto:** `Graphite Glass`, `Ceramic Frost`, `Warm Paper`, and `OLED Stealth` (plus `Auto` matching iOS Light/Dark Mode).
@@ -45,7 +46,7 @@ Reword-iOS/
 ├── xtool.yml                     # Bundle ID, iconPath, app & keyboard extension
 ├── Support/
 │   ├── AppIcon.png               # Approved 1024×1024 full-bleed iOS icon
-│   ├── RewordApp-Info.plist      # Companion app metadata (v2.0.0, build 7)
+│   ├── RewordApp-Info.plist      # Companion app metadata (v2.0.0, build 8)
 │   ├── RewordKeyboard-Info.plist # com.apple.keyboard-service extension
 │   └── *.entitlements            # App Group sync container
 ├── Sources/

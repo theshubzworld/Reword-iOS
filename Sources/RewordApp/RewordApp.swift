@@ -130,7 +130,11 @@ struct KeyboardSetup: View {
                         Toggle("Punctuation right of Space",isOn:$p.punctuation)
                         if p.punctuation {
                             FavoriteSymbolPicker(symbol:$p.firstSymbol)
-                            Text("Hold the punctuation key, slide to a symbol and release.").font(.caption)
+                            responseDelay("Punctuation hold", $p.response.punctuationMS, 80...300, step:10)
+                            NavigationLink { PunctuationEditor(prefs:$p) } label: {
+                                LabeledContent("Popup symbols",value:p.popupSymbols.joined(separator:" "))
+                            }
+                            Text("Hold the key or swipe up for instant access. Slide to a symbol and lift to insert it. Drag down to cancel.").font(.caption)
                         }
                         Toggle("Symbols on letter keys",isOn:$p.letterSymbols)
                         if p.letterSymbols {
@@ -188,27 +192,28 @@ struct WritingSetup: View {
     }
 }
 
+@MainActor
+private func responseDelay(_ label: String, _ value: Binding<Int>, _ range: ClosedRange<Int>, step: Double) -> some View {
+    let milliseconds = Binding<Double>(get: { Double(value.wrappedValue) },
+                                       set: { value.wrappedValue = Int($0.rounded()) })
+    return VStack(alignment: .leading) {
+        LabeledContent(label, value:"\(value.wrappedValue) ms")
+        Slider(value:milliseconds, in:Double(range.lowerBound)...Double(range.upperBound), step:step)
+            .accessibilityLabel(label).accessibilityValue("\(value.wrappedValue) milliseconds")
+    }
+}
+
 private struct ResponseSection: View {
     @Binding var response: TypingResponse
-
-    private func delay(_ label: String, _ value: Binding<Int>, _ range: ClosedRange<Int>, step: Double) -> some View {
-        let milliseconds = Binding<Double>(get: { Double(value.wrappedValue) },
-                                           set: { value.wrappedValue = Int($0.rounded()) })
-        return VStack(alignment: .leading) {
-            LabeledContent(label, value:"\(value.wrappedValue) ms")
-            Slider(value:milliseconds, in:Double(range.lowerBound)...Double(range.upperBound), step:step)
-                .accessibilityLabel(label).accessibilityValue("\(value.wrappedValue) milliseconds")
-        }
-    }
 
     var body: some View {
         Section("Typing & Response") {
             Toggle("Fast typing",isOn:$response.fast)
             if response.fast {
-                Text("Popups clear sooner and suggestions wait for a brief pause. Long press defaults to 400 ms unless you set a delay.").font(.caption)
+                Text("Popups clear sooner and suggestions wait for a brief pause. Letters and Backspace default to 400 ms unless you set a delay.").font(.caption)
             }
-            delay("Long press", $response.holdMS, 150...600, step:25)
-            delay("Hold Space for cursor", $response.cursorMS, 100...400, step:10)
+            responseDelay("Letters and Backspace", $response.holdMS, 150...600, step:25)
+            responseDelay("Hold Space for cursor", $response.cursorMS, 100...400, step:10)
             Picker("Backspace repeat",selection:$response.deleteSpeed) {
                 Text("Slow").tag(0)
                 Text("Normal").tag(1)

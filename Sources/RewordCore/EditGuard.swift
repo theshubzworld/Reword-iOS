@@ -111,31 +111,53 @@ enum SymbolKeys {
         return favorites.contains(first) ? first : "."
     }
 
-    static func holdChoices(key: String, favorite: String, secondary: String) -> [String] {
-        var items = [String]()
-        // Keep the order predictable and the most common alternatives near the thumb.
-        for item in [favorite,secondary,".",",","?","!",":",";","…","'","-","@"] {
-            guard item != key, favorites.contains(item), !items.contains(item) else { continue }
-            items.append(item)
-            if items.count == 8 { break }
+    static let defaults = ["!", "@", "#", ",", ".", "?", "'", "-"]
+    static let countRange = 6...8
+
+    // Keep the exact left-to-right order. A changed tap key takes the old
+    // key's slot unless it already has its own place in a custom order.
+    static func menu(key: String, order: [String]?, oldKey: String = ".", secondary: String? = nil) -> [String] {
+        let primary = favorites.contains(key) ? key : "."
+        var result: [String] = []
+        for value in order ?? defaults where favorites.contains(value) && !result.contains(value) {
+            result.append(value)
+            if result.count == countRange.upperBound { break }
         }
-        return items
+        if order == nil, let secondary, secondary != primary, favorites.contains(secondary),
+           !result.contains(secondary) {
+            result[3] = secondary
+        }
+        if !result.contains(primary) {
+            if let index = result.firstIndex(of:oldKey) {
+                result[index] = primary
+            } else if result.count == countRange.upperBound {
+                result[result.count - 1] = primary
+            } else {
+                result.append(primary)
+            }
+        }
+        for value in defaults where result.count < countRange.lowerBound && !result.contains(value) {
+            result.append(value)
+        }
+        return result
     }
+
+    static func opensOnSwipe(vertical: Double) -> Bool { vertical <= -10 }
 }
 
-// The width saved on Return and punctuation
-// goes to the spacebar, including its drag target. No untappable gap.
+// Keep both edges of Space fixed. Transfer only the width difference from Return.
 struct BottomRowMetrics {
     let mode: Double
     let utility: Double
     let symbol: Double
     let enter: Double
-    init(width: Double) {
+    init(width: Double, hasSymbol: Bool = true) {
         let unit = width / 10
         mode = unit * 1.24
         utility = unit
-        symbol = max(30, unit * 0.90)
-        enter = max(45, unit * 1.40)
+        symbol = unit
+        let extra = hasSymbol ? max(0, unit - max(30, unit * 0.90)) : 0
+        enter = max(45, unit * 1.40) - extra
     }
 }
 
@@ -157,42 +179,48 @@ struct SpaceTap {
     }
 }
 
-// The preferred symbol opens directly above the key. Keep the entire strip
-// inside the keyboard and put overflow on the side with room for a drag.
 struct SymbolStrip {
     let items: [String]
     let width: Double
     let origin: Double
     let initial: Int
-    init(preferred: String, extras: [String], center: Double, available: Double, nearestFirst: Bool = false) {
+    let punctuation: Bool
+    var height: Double { punctuation ? 66 : 38 }
+
+    init(preferred: String, extras: [String], center: Double, available: Double, punctuation: Bool = false) {
+        self.punctuation = punctuation
         var options: [String] = []
-        for item in extras where item != preferred && !options.contains(item) {
-            options.append(item)
-        }
-        let count = Double(options.count + 1)
-        let cell = min(38.0, max(1, available - 8) / count)
-        let start = min(max(4, center - cell / 2), max(4, available - 4 - count * cell))
-        let index = min(options.count, max(0, Int((center - start) / cell)))
-        if nearestFirst {
-            var slots = Array(repeating:preferred, count:options.count + 1)
-            var next = 0
-            for distance in 1...slots.count {
-                for position in [index - distance, index + distance] where slots.indices.contains(position) {
-                    slots[position] = options[next]
-                    next += 1
-                }
-            }
-            options = slots
+        if punctuation {
+            options = SymbolKeys.menu(key:preferred, order:extras)
         } else {
+            for item in extras where item != preferred && !options.contains(item) {
+                options.append(item)
+            }
+        }
+        let count = Double(options.count + (punctuation ? 0 : 1))
+        let cell = min(punctuation ? 46.0 : 38.0, max(1, available - 8) / count)
+        let anchor = punctuation ? (options.firstIndex(of:preferred) ?? 0) : 0
+        let ideal = center - (Double(anchor) + 0.5) * cell
+        let start = min(max(4,ideal), max(4,available - 4 - count * cell))
+        if punctuation {
+            initial = anchor
+        } else {
+            let index = min(options.count, max(0, Int((center - start) / cell)))
             options.insert(preferred, at:index)
+            initial = index
         }
         items = options
         width = cell
         origin = start
-        initial = index
     }
-    func selection(_ translation: Double) -> Int {
-        min(items.count - 1, max(0, initial + Int((translation / width).rounded())))
+
+    // Slide from the key by feel, or point directly at a visible symbol.
+    // Near the right screen edge the popup cannot always center on its key.
+    func selection(_ translation: Double, insideAt x: Double? = nil) -> Int {
+        if punctuation, let x {
+            return min(items.count - 1, max(0, Int(floor((x - origin) / width))))
+        }
+        return min(items.count - 1, max(0, initial + Int((translation / width).rounded())))
     }
 }
 
@@ -202,6 +230,11 @@ public struct TypingResponse: Codable, Equatable, Sendable {
     public init() {}
     public var fast = false
     private var hold: Int?
+    private var punctuationHold: Int?
+    public var punctuationMS: Int {
+        get { min(300, max(80, punctuationHold ?? 120)) }
+        set { punctuationHold = min(300, max(80, newValue)) }
+    }
     private var cursor: Int?
     private var repeatRate: Int?
     public var holdMS: Int {

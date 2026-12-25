@@ -82,11 +82,23 @@ public struct Preferences: Codable, Equatable, Sendable {
         get { letterSymbolsEnabled ?? false }
         set { letterSymbolsEnabled = newValue }
     }
+    private var punctuationOrder: [String]?
     public var firstSymbol: String {
         get { favoriteOne ?? "." }
-        set { favoriteOne = newValue }
+        set {
+            if let order = punctuationOrder {
+                punctuationOrder = SymbolKeys.menu(key:newValue, order:order, oldKey:firstSymbol)
+            }
+            favoriteOne = newValue
+        }
     }
-    var previousSecondSymbol: String { favoriteTwo ?? "," }
+    public var popupSymbols: [String] {
+        get { SymbolKeys.menu(key:firstSymbol, order:punctuationOrder, secondary:favoriteTwo) }
+        set { punctuationOrder = SymbolKeys.menu(key:firstSymbol, order:newValue) }
+    }
+    func popupSymbols(for key: String) -> [String] {
+        SymbolKeys.menu(key:key, order:popupSymbols, oldKey:firstSymbol)
+    }
     private var cursorSpeedSetting: Int?
     public var keyClicks: Bool {
         get { soundEnabled ?? true }

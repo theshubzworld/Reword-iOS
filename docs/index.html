@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en" data-theme="paper">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reword — Full QWERTY AI Keyboard for iPhone</title>
+    <meta
+      name="description"
+      content="Type. Fix. Humanize. Reply. An open-source SwiftUI iPhone keyboard built with xtool. 20 writing actions, 4 studio themes, voice notes, and 9 BYOK AI providers."
+    />
+    <meta name="author" content="Shubz World (@theshubzworld)" />
+    <link rel="icon" type="image/png" href="./assets/icon-256.png" />
+
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://theshubzworld.github.io/Reword-iOS/" />
+    <meta property="og:title" content="Reword — Full QWERTY AI Keyboard for iPhone" />
+    <meta
+      property="og:description"
+      content="Type. Fix. Humanize. Reply. 20 writing actions, 4 themes, voice notes, and 9 BYOK AI providers with zero keystroke logging."
+    />
+    <meta property="og:image" content="https://theshubzworld.github.io/Reword-iOS/assets/og-banner.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Reword — Open-Source AI Keyboard for iOS" />
+    <meta name="twitter:image" content="https://theshubzworld.github.io/Reword-iOS/assets/og-banner.png" />
+
+    <link rel="canonical" href="https://theshubzworld.github.io/Reword-iOS/" />
+    <script>
+      try {
+        const saved = localStorage.getItem('reword-site-theme');
+        const theme = saved === 'light' ? 'paper' : saved;
+        if (['paper', 'matcha', 'dark', 'espresso'].includes(theme)) {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch { /* works without storage */ }
+    </script>
+    <link rel="stylesheet" href="./styles.css?v=1" />
+  </head>
+  <body>
+    <div class="clapper-ribbon" aria-hidden="true"></div>
+
+    <!-- 1. STICKY HEADER -->
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a href="#top" class="brand" aria-label="Reword Home">
+          <img src="./assets/reword-icon-128.png" alt="" class="brand-mark" width="34" height="34" />
+          <span>Re<span class="brand-accent">word</span></span>
+        </a>
+
+        <button type="button" class="menu-toggle btn btn-secondary btn-sm" aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+          Menu
+        </button>
+
+        <nav id="site-nav" class="nav-links" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#themes">Themes</a>
+          <a href="#actions">Actions</a>
+          <a href="#compare">Compare</a>
+          <a href="#build">Build</a>
+          <a href="#more-apps">More Apps</a>
+        </nav>
+
+        <div class="nav-actions">
+          <div class="theme-switcher" role="group" aria-label="Theme Switcher">
+            <button type="button" class="theme-dot active" data-set-theme="paper" title="Warm Paper"></button>
+            <button type="button" class="theme-dot" data-set-theme="matcha" title="Matcha Cream"></button>
+            <button type="button" class="theme-dot" data-set-theme="dark" title="Carbon Dark"></button>
+            <button type="button" class="theme-dot" data-set-theme="espresso" title="Midnight Espresso"></button>
+          </div>
+          <a
+            href="https://github.com/theshubzworld/Reword-iOS"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-secondary btn-sm"
+          >
+            <span class="btn-text-hide">GitHub</span>
+          </a>
+          <a href="#build" class="btn btn-primary btn-sm">
+            Get Reword <span class="btn-text-hide" data-latest-version>v2.0.0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- 2. SPLIT HERO + INTERACTIVE STUDIO MONITOR -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <div class="eyebrow">
+              <span class="rec-dot" aria-hidden="true"></span>
+              iOS 17+ · SwiftUI + xtool · Open Source
+            </div>
+            <h1>
+              Type. Fix.<br />
+              Humanize. <span class="accent">Reply.</span>
+            </h1>
+            <p class="hero-sub">
+              A full daily QWERTY iPhone keyboard built with <strong>SwiftUI</strong> and <strong>xtool</strong>.
+              Put <strong>20 writing actions</strong>, Tone Radar, voice note transcription, and
+              <strong>9 BYOK AI providers</strong> right above your keys — zero login, zero keystroke logging.
+            </p>
+
+            <div class="hero-cta-row">
+              <a href="#build" class="btn btn-primary">Build &amp; Install on iPhone</a>
+              <a href="https://github.com/theshubzworld/Reword-iOS" target="_blank" rel="noopener" class="btn btn-secondary">
+                View Source Code
+              </a>
+            </div>
+
+            <div class="release-meta">
+              <span class="meta-pill">v2.0.0 · Build 7</span>
+              <span class="meta-pill">Free Apple ID OK</span>
+              <span class="meta-pill">Apache 2.0</span>
+              <span class="meta-pill" data-repo-stars>BYOK · Zero Subscription</span>
+            </div>
+            <p class="hero-note">
+              Built and deployed cleanly from Windows via WSL2 + <code>xtool</code> (uses Apple Mobile Device Service relay).
+            </p>
+          </div>
+
+          <!-- Interactive Studio Monitor -->
+          <div class="studio-monitor" aria-label="Interactive Reword keyboard demo">
+            <div class="monitor-chrome">
+              <div class="traffic-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span>reword · live preview</span>
+              <span>iOS 17+</span>
+            </div>
+
+            <div class="monitor-stage">
+              <div class="sim-chat-bubble">
+                Can we add 3 more screens for the same price?
+              </div>
+
+              <div class="sim-input-wrap">
+                <input
+                  id="simInput"
+                  class="sim-input"
+                  type="text"
+                  value="fine whatever do it your way"
+                  aria-label="Draft text preview"
+                />
+                <span id="simRadar" class="sim-radar">passive tone</span>
+              </div>
+
+              <div class="sim-kb">
+                <div class="sim-strip" role="tablist" aria-label="AI actions">
+                  <button type="button" class="sim-strip-btn active" data-sim="fix">Fix</button>
+                  <button type="button" class="sim-strip-btn" data-sim="reply">Reply</button>
+                  <button type="button" class="sim-strip-btn" data-sim="hinglish">Hinglish</button>
+                  <button type="button" class="sim-strip-btn" data-sim="split">Split</button>
+                </div>
+
+                <div id="simDrawer" class="sim-drawer"></div>
+
+                <div class="sim-key-row" aria-label="Mini keyboard preview">
+                  <span class="sim-key" data-ch="q">q</span>
+                  <span class="sim-key" data-ch="w">w</span>
+                  <span class="sim-key" data-ch="e">e</span>
+                  <span class="sim-key" data-ch="r">r</span>
+                  <span class="sim-key" data-ch="t">t</span>
+                  <span class="sim-key" data-ch="y">y</span>
+                  <span class="sim-key" data-ch="u">u</span>
+                  <span class="sim-key" data-ch="i">i</span>
+                  <span class="sim-key" data-ch="o">o</span>
+                  <span class="sim-key" data-ch="p">p</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="monitor-dock" role="tablist" aria-label="Demo presets">
+              <button type="button" class="dock-tab active" data-preset="fine whatever do it your way">Tone Fix</button>
+              <button type="button" class="dock-tab" data-preset="bro cant make it tmrw stuck w work">Humanize</button>
+              <button type="button" class="dock-tab" data-preset="bhai kal morning milte hai">Hinglish</button>
+              <button type="button" class="dock-tab" data-preset="Sorry I missed your text earlier. Was stuck in calls all day. Free tomorrow?">Split</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 5-CARD METRICS STRIP -->
+      <section class="metrics-strip">
+        <div class="container metrics-grid">
+          <div class="metric-card">
+            <div class="metric-value">20</div>
+            <div class="metric-label">Built-in writing actions</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">4 + Auto</div>
+            <div class="metric-label">Native studio keyboard themes</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">9</div>
+            <div class="metric-label">BYOK AI providers supported</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">0</div>
+            <div class="metric-label">Accounts or keystroke logs</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">iOS 17+</div>
+            <div class="metric-label">SwiftPM + xtool extension</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 6-CARD FEATURES GRID -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Features</div>
+            <h2>Built to replace Apple’s robotic rewrite menus.</h2>
+            <p>Everything stays inside a fast, customizable daily QWERTY keyboard.</p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="feature-icon" aria-hidden="true">⌨</span>
+                <span class="feature-tag">QWERTY</span>
+              </div>
+              <h3>Full Daily Keyboard</h3>
+              <p>Type normally without bouncing back to Apple’s keys for every message.</p>
+              <ul class="feature-bullets">
+                <li>Configurable height, gap, radius &amp; font</li>
+                <li>Corrections after Space &amp; key timing controls</li>
+                <li>One-hand mode &amp; cursor scrubbing</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="feature-icon" aria-hidden="true">✦</span>
+                <span class="feature-tag">20 ACTIONS</span>
+              </div>
+              <h3>Custom Toolbar &amp; Prompts</h3>
+              <p>Pin the exact buttons you use daily — and add your own saved prompts.</p>
+              <ul class="feature-bullets">
+                <li>Default bar: Fix, Improve, Humanize, Reply, Shorten</li>
+                <li>Toolbar editor for reordering actions</li>
+                <li>Built-in dictionary, shortcuts &amp; snippets</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="feature-icon" aria-hidden="true">◎</span>
+                <span class="feature-tag">PERSONAS</span>
+              </div>
+              <h3>Human Tone Guardrails</h3>
+              <p>Never turns a casual friend text into an awkward corporate HR email.</p>
+              <ul class="feature-bullets">
+                <li>5 personas: Auto, Boss, Client, Friend, Bae</li>
+                <li>Local Tone Radar flags passive or robotic drafts</li>
+                <li>Style samples + Anti-AI cliché blocker</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="feature-icon" aria-hidden="true">⇄</span>
+                <span class="feature-tag">MULTILINGUAL</span>
+              </div>
+              <h3>Hinglish &amp; Smart Replies</h3>
+              <p>Handle mixed texting and quick client pushbacks in a single tap.</p>
+              <ul class="feature-bullets">
+                <li>Two-way Hinglish ↔ natural English</li>
+                <li>Strategic reply drafts from clipboard</li>
+                <li>Split long drafts into short chat bubbles</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="feature-icon" aria-hidden="true">◉</span>
+                <span class="feature-tag">COMPANION</span>
+              </div>
+              <h3>Voice Notes &amp; Scratchpad</h3>
+              <p>Companion SwiftUI app handles mic access cleanly outside the keyboard sandbox.</p>
+              <ul class="feature-bullets">
+                <li>Record voice notes for fast transcription</li>
+                <li>Groq Whisper, OpenAI transcribe &amp; Gemini audio</li>
+                <li>Scratchpad for longer emails &amp; captions</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="feature-icon" aria-hidden="true">⛨</span>
+                <span class="feature-tag">BYOK</span>
+              </div>
+              <h3>Private By Design</h3>
+              <p>Direct HTTPS calls from your device using your own provider API key.</p>
+              <ul class="feature-bullets">
+                <li>No Reword account, server, or analytics</li>
+                <li>Normal typing never leaves your phone</li>
+                <li>Dedicated Private Mode toggle built in</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 4-THEME SHOWCASE -->
+      <section class="section" id="themes">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Design Systems</div>
+            <h2>Four calm themes on both the website and iPhone keyboard.</h2>
+            <p>Auto mode follows iOS Dark and Light Mode automatically using Graphite Glass and Ceramic Frost.</p>
+          </div>
+
+          <div class="showcase-grid">
+            <div class="panel-card">
+              <h3>Switch Website Theme</h3>
+              <p style="margin:0;color:var(--ink-muted);font-size:0.9rem;">
+                Persists locally in your browser under <code>reword-site-theme</code>.
+              </p>
+              <div class="swatch-grid">
+                <button type="button" class="swatch-btn active" data-swatch-theme="paper">
+                  <span class="swatch-chip" style="background:#fbf8f3;"></span>Warm Paper
+                </button>
+                <button type="button" class="swatch-btn" data-swatch-theme="matcha">
+                  <span class="swatch-chip" style="background:#e9f2e5;"></span>Matcha Cream
+                </button>
+                <button type="button" class="swatch-btn" data-swatch-theme="dark">
+                  <span class="swatch-chip" style="background:#14161f;"></span>Carbon Dark
+                </button>
+                <button type="button" class="swatch-btn" data-swatch-theme="espresso">
+                  <span class="swatch-chip" style="background:#271f19;"></span>Espresso
+                </button>
+              </div>
+            </div>
+
+            <div class="kb-theme-grid">
+              <div class="kb-mini kb-graphite">
+                <div class="kb-mini-head"><span>Graphite Glass</span><span>Default Dark</span></div>
+                <div class="kb-mini-keys">
+                  <span>q</span><span>w</span><span>e</span><span class="act">r</span><span>t</span><span>y</span>
+                </div>
+              </div>
+              <div class="kb-mini kb-ceramic">
+                <div class="kb-mini-head"><span>Ceramic Frost</span><span>Default Light</span></div>
+                <div class="kb-mini-keys">
+                  <span>q</span><span>w</span><span>e</span><span class="act">r</span><span>t</span><span>y</span>
+                </div>
+              </div>
+              <div class="kb-mini kb-paper">
+                <div class="kb-mini-head"><span>Warm Paper</span><span>Editorial</span></div>
+                <div class="kb-mini-keys">
+                  <span>q</span><span>w</span><span>e</span><span class="act">r</span><span>t</span><span>y</span>
+                </div>
+              </div>
+              <div class="kb-mini kb-oled">
+                <div class="kb-mini-head"><span>OLED Stealth</span><span>Pure Black</span></div>
+                <div class="kb-mini-keys">
+                  <span>q</span><span>w</span><span>e</span><span class="act">r</span><span>t</span><span>y</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. TABBED REFERENCE PANEL -->
+      <section class="section" id="actions">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Reference</div>
+            <h2>Actions, providers, and one-command build.</h2>
+          </div>
+
+          <div class="panel-card">
+            <div class="shortcut-tabs" role="tablist">
+              <button type="button" class="tab-btn active" data-tab="tab-actions">20 Actions</button>
+              <button type="button" class="tab-btn" data-tab="tab-providers">9 Providers</button>
+              <button type="button" class="tab-btn" data-tab="tab-build">PowerShell Build</button>
+            </div>
+
+            <div id="tab-actions" class="tab-pane active">
+              <div class="chip-wall">
+                <span class="action-chip default">Fix</span>
+                <span class="action-chip default">Improve</span>
+                <span class="action-chip default">Humanize</span>
+                <span class="action-chip default">Reply</span>
+                <span class="action-chip default">Shorten</span>
+                <span class="action-chip">Rewrite</span>
+                <span class="action-chip">Professional</span>
+                <span class="action-chip">Casual</span>
+                <span class="action-chip">Expand</span>
+                <span class="action-chip">Simplify</span>
+                <span class="action-chip">Make clearer</span>
+                <span class="action-chip">Summarize</span>
+                <span class="action-chip">Explain</span>
+                <span class="action-chip">Answer</span>
+                <span class="action-chip">Explain code</span>
+                <span class="action-chip">Translate</span>
+                <span class="action-chip">Hinglish</span>
+                <span class="action-chip">Tone</span>
+                <span class="action-chip">Split</span>
+                <span class="action-chip">Custom</span>
+              </div>
+            </div>
+
+            <div id="tab-providers" class="tab-pane">
+              <div class="chip-wall">
+                <span class="action-chip default">Groq (whisper-large-v3-turbo)</span>
+                <span class="action-chip default">OpenAI (gpt-5-mini)</span>
+                <span class="action-chip default">Gemini (gemini-flash-latest)</span>
+                <span class="action-chip">Claude</span>
+                <span class="action-chip">OpenRouter (openrouter/free)</span>
+                <span class="action-chip">Cerebras</span>
+                <span class="action-chip">Mistral (mistral-small-latest)</span>
+                <span class="action-chip">Ollama</span>
+                <span class="action-chip">Custom Endpoint</span>
+              </div>
+            </div>
+
+            <div id="tab-build" class="tab-pane">
+              <pre class="code-block">.\Build-Reword.ps1 -Install</pre>
+              <p style="margin:0;color:var(--ink-muted);font-size:0.88rem;">
+                Stages sources under <code>v2-build</code>, runs local verification, packages the signed IPA, and deploys via the Windows Apple Mobile Device Service relay (<code>port 27015</code>).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. COMPARISON TABLE -->
+      <section class="section" id="compare">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Compare</div>
+            <h2>How Reword stacks up.</h2>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>Reword (Open Source)</th>
+                  <th>Apple Writing Tools</th>
+                  <th>Typical Paid AI Keyboards</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Full daily QWERTY keyboard</td>
+                  <td class="yes">Yes</td>
+                  <td class="mid">Hidden behind menus</td>
+                  <td class="mid">Varies</td>
+                </tr>
+                <tr>
+                  <td>Subscription required</td>
+                  <td class="yes">No (BYOK / Apache 2.0)</td>
+                  <td class="mid">Supported iPhones only</td>
+                  <td class="no">Yes (monthly/annual)</td>
+                </tr>
+                <tr>
+                  <td>9 interchangeable AI providers</td>
+                  <td class="yes">Yes + Custom + Ollama</td>
+                  <td class="no">No</td>
+                  <td class="no">No</td>
+                </tr>
+                <tr>
+                  <td>Saved voice samples + Anti-AI filter</td>
+                  <td class="yes">Yes</td>
+                  <td class="no">No</td>
+                  <td class="mid">Limited</td>
+                </tr>
+                <tr>
+                  <td>Two-way Hinglish ↔ English</td>
+                  <td class="yes">Yes</td>
+                  <td class="no">No</td>
+                  <td class="mid">Rare</td>
+                </tr>
+                <tr>
+                  <td>Build &amp; install from Windows (xtool)</td>
+                  <td class="yes">Yes (WSL2)</td>
+                  <td class="no">N/A</td>
+                  <td class="no">No</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. BUILD FROM SOURCE & PRIVACY -->
+      <section class="section" id="build">
+        <div class="container two-col">
+          <div class="panel-card">
+            <div class="section-kicker">Build From Source</div>
+            <h3 style="margin:4px 0 8px;">Windows + WSL2 + xtool</h3>
+            <p style="margin:0 0 10px;color:var(--ink-muted);font-size:0.9rem;">
+              Build locally with your free or paid Apple ID — no Mac required.
+            </p>
+            <pre class="code-block">git clone https://github.com/theshubzworld/Reword-iOS.git
+cd Reword-iOS
+.\Build-Reword.ps1 -Install</pre>
+            <p style="margin:0;color:var(--ink-soft);font-size:0.84rem;" data-release-status>
+              Current source version: v2.0.0 (build 7) · iOS 17+
+            </p>
+          </div>
+
+          <div class="panel-card">
+            <div class="section-kicker">Privacy &amp; Safety</div>
+            <h3 style="margin:4px 0 8px;">Your keys. Your words. Zero servers.</h3>
+            <ul class="feature-bullets" style="font-size:0.92rem;line-height:1.7;">
+              <li>Normal typing stays 100% local on your iPhone.</li>
+              <li>AI requests go straight over HTTPS to your chosen BYOK provider only when tapped.</li>
+              <li>No Reword login, analytics, tracking, or keystroke logging.</li>
+              <li>Requires <strong>Allow Full Access</strong> only for network requests and shared preferences.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. MORE APPS BY SHUBZ WORLD -->
+      <section class="section" id="more-apps">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">More Apps by Shubz World</div>
+            <h2>Companion local-first creator tools.</h2>
+          </div>
+
+          <div class="more-apps-stack">
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img src="./assets/winmaid-icon-128.png" alt="WinMaid icon" class="more-app-icon" width="60" height="60" />
+                <div class="more-app-info">
+                  <div class="more-app-title-row"><h3>WinMaid</h3><span class="feature-tag">Windows 10 / 11</span></div>
+                  <p>Daily storage caretaker — AppData X-Ray, safe parallel cache sweeps, C: → D: AI model offloader, and BLAKE2b duplicate finder.</p>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a href="https://theshubzworld.github.io/WinMaid/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Website</a>
+                <a href="https://github.com/theshubzworld/WinMaid" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
+              </div>
+            </div>
+
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img src="./assets/slicering-icon-128.png" alt="SliceRing icon" class="more-app-icon" width="60" height="60" />
+                <div class="more-app-info">
+                  <div class="more-app-title-row"><h3>SliceRing</h3><span class="feature-tag">Windows 10 / 11</span></div>
+                  <p>Hold Space on any file in Explorer or Desktop and flick onto 35+ instant local actions with real encoded size previews.</p>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a href="https://theshubzworld.github.io/SliceRing/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Website</a>
+                <a href="https://github.com/theshubzworld/SliceRing" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
+              </div>
+            </div>
+
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img src="./assets/shutdacut-icon-128.png" alt="ShutDaCut icon" class="more-app-icon" width="60" height="60" />
+                <div class="more-app-info">
+                  <div class="more-app-title-row"><h3>ShutDaCut</h3><span class="feature-tag">Windows 10 / 11</span></div>
+                  <p>Local-first AI video editor with multitrack timeline, <code>.CUBE</code> LUTs, word-by-word captions, and Direct3D 11 GPU export.</p>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a href="https://theshubzworld.github.io/ShutDaCut/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Website</a>
+                <a href="https://github.com/theshubzworld/ShutDaCut" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
+              </div>
+            </div>
+
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img src="./assets/recordme-icon-128.png" alt="RecordME icon" class="more-app-icon" width="60" height="60" />
+                <div class="more-app-info">
+                  <div class="more-app-title-row"><h3>RecordME</h3><span class="feature-tag">Windows 10 / 11</span></div>
+                  <p>Record. Snap. Annotate. Extract text — fast screen capture and local OCR studio for Windows.</p>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a href="https://theshubzworld.github.io/RecordME/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Website</a>
+                <a href="https://github.com/theshubzworld/RecordME" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
+              </div>
+            </div>
+
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img src="./assets/owlio-icon-128.png" alt="OwliO icon" class="more-app-icon" width="60" height="60" />
+                <div class="more-app-info">
+                  <div class="more-app-title-row"><h3>OwliO</h3><span class="feature-tag">Windows 10 / 11</span></div>
+                  <p>Speak naturally. Watch it appear anywhere — local-first voice dictation studio for Windows.</p>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a href="https://theshubzworld.github.io/OwliO/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Website</a>
+                <a href="https://github.com/theshubzworld/OwliO" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
+              </div>
+            </div>
+
+            <div class="more-app-card">
+              <div class="more-app-left">
+                <img src="./assets/liftdaframe-icon-128.png" alt="LiftDaFrame icon" class="more-app-icon" width="60" height="60" />
+                <div class="more-app-info">
+                  <div class="more-app-title-row"><h3>LiftDaFrame</h3><span class="feature-tag">Windows 10 / 11</span></div>
+                  <p>Fast, local-first frame extraction and video media utility built for creators.</p>
+                </div>
+              </div>
+              <div class="more-app-actions">
+                <a href="https://theshubzworld.github.io/LiftDaFrame/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Website</a>
+                <a href="https://github.com/theshubzworld/LiftDaFrame" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. BOTTOM CTA BANNER -->
+      <section class="section" style="padding-top: 12px;">
+        <div class="container">
+          <div class="cta-banner">
+            <h2>Write like yourself — not a corporate chatbot.</h2>
+            <p>Open source under Apache 2.0. Clone Reword, bring any AI key you like, and install straight onto your iPhone.</p>
+            <div class="cta-buttons">
+              <a href="https://github.com/theshubzworld/Reword-iOS" target="_blank" rel="noopener" class="btn btn-primary">
+                Star on GitHub
+              </a>
+              <a href="https://buymeacoffee.com/shubzworld" target="_blank" rel="noopener" class="btn btn-coffee">
+                ☕ Buy Me a Coffee
+              </a>
+              <a href="#build" class="btn btn-secondary">Build Instructions</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MAKER FOOTER -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="maker-row">
+          <img
+            src="https://avatars.githubusercontent.com/u/176368083?v=4&s=64"
+            alt="Shubz World avatar"
+            class="maker-avatar"
+            width="32"
+            height="32"
+          />
+          <span>
+            Made by <strong>Shubz World</strong> · Licensed under
+            <a href="https://github.com/theshubzworld/Reword-iOS/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline;">Apache 2.0</a>
+          </span>
+        </div>
+
+        <div class="social-pills">
+          <a href="https://buymeacoffee.com/shubzworld" target="_blank" rel="noopener" class="social-pill coffee">Buy Me a Coffee</a>
+          <a href="https://theinstadna.com" target="_blank" rel="noopener" class="social-pill">theinstadna.com</a>
+          <a href="https://github.com/theshubzworld" target="_blank" rel="noopener" class="social-pill">@theshubzworld</a>
+          <a href="https://instagram.com/theinstadna" target="_blank" rel="noopener" class="social-pill">@theinstadna</a>
+          <a href="https://instagram.com/shubz.ai.labs" target="_blank" rel="noopener" class="social-pill">@shubz.ai.labs</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js?v=1"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+version: 1
+bundleID: com.shubzworld.reword
+product: RewordApp
+infoPath: Support/RewordApp-Info.plist
+entitlementsPath: Support/RewordApp.entitlements
+iconPath: Support/AppIcon.png
+extensions:
+  - product: RewordKeyboard
+    bundleID: com.shubzworld.reword.keyboard
+    infoPath: Support/RewordKeyboard-Info.plist
+    entitlementsPath: Support/RewordKeyboard.entitlements

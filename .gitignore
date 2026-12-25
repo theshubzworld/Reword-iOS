@@ -1,0 +1,24 @@
+# Build artifacts & local staging (never push)
+.build/
+.bsp/
+v2-build/
+xtool/
+*.ipa
+*.app
+*.appex
+*.dSYM/
+core-checks
+
+# Tests & exploratory drafts (kept local per repo policy)
+Tests/
+Icons/
+backup-*.zip
+*.zip
+
+# Local tooling & OS clutter
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+.env
+.env.*

@@ -23,6 +23,10 @@ import SwiftUI
 @MainActor
 public enum KeyFeedback {
     private static let generator = UIImpactFeedbackGenerator()
+
+    static func prepare(_ strength: Double) {
+        if strength > 0 { generator.prepare() }
+    }
     public static func play(_ strength: Double) {
         guard strength > 0 else { return }
         generator.impactOccurred(intensity:min(1, strength))
@@ -143,6 +147,7 @@ public final class KeyboardSession: ObservableObject {
     public func appear() {
         suspended = false
         prefs = store.preferences
+        KeyFeedback.prepare(prefs.feedback)
         globe = input.needsInputModeSwitchKey
         pins = full ? store.pinnedClips : []
         store.markKeyboard(fullAccess: full)
@@ -156,6 +161,7 @@ public final class KeyboardSession: ObservableObject {
     public func disappear() {
         suspended = !isTest
         deferredCheck?.cancel()
+        cadence = FeedbackCadence()
         lastSnapshot = nil
         word = ""
         correction = nil
@@ -330,9 +336,12 @@ public final class KeyboardSession: ObservableObject {
     }
 
     func haptic() { KeyFeedback.play(prefs.feedback) }
-    func keyFeedback() {
-        haptic()
-        if prefs.keyClicks && !isTest { UIDevice.current.playInputClick() }
+    private var cadence = FeedbackCadence()
+    func keyFeedback(_ event: FeedbackEvent = .key) {
+        let pulse = cadence.pulse(event, strength:prefs.feedback, clicks:prefs.keyClicks && !isTest,
+                                  now:ProcessInfo.processInfo.systemUptime)
+        KeyFeedback.play(pulse.strength)
+        if pulse.click { UIDevice.current.playInputClick() }
     }
     func shift() {
         lastSpace = nil
@@ -341,16 +350,16 @@ public final class KeyboardSession: ObservableObject {
         else { shifted.toggle(); locked = false }
         lastShift = Date()
     }
-    func type(_ text: String) {
+    func type(_ text: String, symbol: Bool = false) {
         guard let proxy else { return }
         correctionUndo = nil
         lastSpace = nil
+        keyFeedback(symbol ? .symbolCommit : (text == "\n" ? .spaceOrReturn : .key))
         if prefs.smartPunctuation && special.isEmpty && text == "." && proxy.documentContextBeforeInput?.hasSuffix("..") == true {
             proxy.deleteBackward()
             proxy.deleteBackward()
             proxy.insertText("…")
         } else { proxy.insertText(text) }
-        keyFeedback()
         if shifted && !locked { shifted = false }
         if text == "\n" { page = .letters }
         queueRefresh()
@@ -386,10 +395,10 @@ public final class KeyboardSession: ObservableObject {
         lastSpace = nil
         guard let proxy, (proxy.selectedText ?? "").isEmpty, let before = proxy.documentContextBeforeInput,
               Typing.word(before) == word, word.allSatisfy({ $0.isASCII }) else { return }
-        if feedback { keyFeedback() }
         let old = word
         let prefix = String(before.dropLast(old.count))
         guard proxy.documentContextAfterInput?.first?.isLetter != true else { return }
+        if feedback { keyFeedback() }
         if text.hasPrefix(old) {
             proxy.insertText(String(text.dropFirst(old.count)) + " ")
         } else {
@@ -405,7 +414,7 @@ public final class KeyboardSession: ObservableObject {
     private var correctedCount = 0
     func space() {
         guard let proxy else { return }
-        keyFeedback()
+        keyFeedback(.spaceOrReturn)
         let timestamp = ProcessInfo.processInfo.systemUptime
         let previousTap = lastSpace
         lastSpace = nil
@@ -447,10 +456,10 @@ public final class KeyboardSession: ObservableObject {
         if page != .letters { page = .letters }
         queueRefresh()
     }
-    func delete() {
+    func delete(repeating: Bool = false) {
         lastSpace = nil
         guard let proxy else { return }
-        keyFeedback()
+        keyFeedback(repeating ? .deleteRepeat : .delete)
         if let (doc, left, old, right) = correctionUndo, doc == proxy.documentIdentifier,
            proxy.documentContextBeforeInput == left, proxy.documentContextAfterInput == right,
            (proxy.selectedText ?? "").isEmpty {

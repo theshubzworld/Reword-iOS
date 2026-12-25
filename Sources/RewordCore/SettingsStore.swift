@@ -47,7 +47,7 @@ public enum RewordPersona: String, CaseIterable, Codable, Identifiable, Sendable
 public struct Preferences: Codable, Equatable, Sendable {
     public init() {}
     public var theme = RewordThemeID.auto
-    public var height = 270.0, gap = 5.0, radius = 7.0, font = 22.0, feedback = 0.45
+    public var height = 270.0, gap = 5.0, radius = 7.0, font = 22.0, feedback = HapticPreset.balanced.strength
     public var bold = false, numbers = false, previews = true, caps = true, period = false
     public var suggestions = true, autocorrect = false, smartPunctuation = true, hinglish = true
     public var hand = "Full", accent = "Theme", dictionary = "", shortcuts = "", snippets = ""

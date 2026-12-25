@@ -15,6 +15,9 @@ public struct KeySurface: View, Equatable {
     public var tap: (String) -> Void
     public var move: (Int) -> Void
     public var tracking: (Bool) -> Void
+    private let repeatedDelete: () -> Void
+    private let symbolChanged: () -> Void
+    private let insertSymbol: (String) -> Void
     @State private var popups = PopupState()
     @Environment(\.colorScheme) private var scheme
     private var palette: ThemePalette { prefs.palette(scheme) }
@@ -22,7 +25,9 @@ public struct KeySurface: View, Equatable {
     public init(_ prefs: Preferences, page: Int = 0, upper: Bool = false, locked: Bool = false,
                 globe: Bool = true, wide: Bool = false, extra: String = "", enter: String = "return",
                 tap: @escaping (String) -> Void = { _ in }, move: @escaping (Int) -> Void = { _ in },
-                tracking: @escaping (Bool) -> Void = { _ in }) {
+                tracking: @escaping (Bool) -> Void = { _ in },
+                repeatedDelete: (() -> Void)? = nil, symbolChanged: @escaping () -> Void = {},
+                insertSymbol: ((String) -> Void)? = nil) {
         self.prefs = prefs
         self.page = page
         self.upper = upper
@@ -34,6 +39,9 @@ public struct KeySurface: View, Equatable {
         self.tap = tap
         self.move = move
         self.tracking = tracking
+        self.repeatedDelete = repeatedDelete ?? { tap("delete") }
+        self.symbolChanged = symbolChanged
+        self.insertSymbol = insertSymbol ?? tap
     }
     private var rows: [String] {
         switch page {
@@ -48,7 +56,8 @@ public struct KeySurface: View, Equatable {
                  tap: { if !alternatives.isEmpty { alternatives = [] }; tap(token) }, move: move,
                  tracking: tracking, popups: popups,
                  hint: page == 0 && prefs.letterSymbols ? SymbolKeys.hints[token.lowercased()] : nil,
-                 quick: quick, insert: tap,
+                 quick: quick, insert: quick ? insertSymbol : tap,
+                 repeatedDelete: repeatedDelete, symbolChanged: symbolChanged,
                  show: { alternatives = $0 })
             .frame(width: width)
     }
@@ -109,6 +118,60 @@ public struct KeySurface: View, Equatable {
     }
 }
 
+public struct HapticControls: View {
+    @Binding private var strength: Double
+    private let palette: ThemePalette?
+    public init(strength: Binding<Double>, palette: ThemePalette? = nil) {
+        _strength = strength
+        self.palette = palette
+    }
+
+    private func choose(_ preset: HapticPreset) {
+        strength = preset.strength
+        KeyFeedback.play(preset.strength)
+    }
+
+    public var body: some View {
+        VStack(alignment:.leading,spacing:8) {
+            HStack {
+                Text("Haptic strength")
+                Spacer()
+                Text(strength == 0 ? "Off" : strength.formatted(.percent.precision(.fractionLength(0))))
+                    .foregroundStyle(palette?.inkMuted ?? Color.secondary).monospacedDigit()
+                Button { KeyFeedback.play(strength) } label: {
+                    Image(systemName:"iphone.radiowaves.left.and.right").frame(width:32,height:32)
+                }
+                .buttonStyle(.borderless)
+                .disabled(strength == 0)
+                .accessibilityLabel("Test haptic feedback")
+            }
+            HStack(spacing:6) {
+                ForEach(HapticPreset.allCases,id:\.rawValue) { preset in
+                    let selected = preset.matches(strength)
+                    Button { choose(preset) } label: {
+                        Text(preset.title)
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth:.infinity,minHeight:36)
+                            .foregroundStyle(selected ? (palette?.accentInk ?? Color.white) : (palette?.ink ?? Color.primary))
+                            .background(selected ? (palette?.accent ?? Color.indigo) : (palette?.keyAlt ?? Color.secondary.opacity(0.12)),
+                                        in:RoundedRectangle(cornerRadius:9))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(preset.strength.formatted(.percent))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            Slider(value:$strength,in:0...1,step:0.05,onEditingChanged:{ active in
+                if active { KeyFeedback.prepare(1) }
+                else { KeyFeedback.play(strength) }
+            })
+            .accessibilityLabel("Haptic strength")
+        }
+    }
+}
+
 public struct FavoriteSymbolPicker: View {
     @Binding private var symbol: String
     public init(symbol: Binding<String>) { _symbol = symbol }
@@ -126,6 +189,8 @@ public struct PunctuationEditor: View {
     public var body: some View {
         let symbols = prefs.popupSymbols
         let limits = SymbolKeys.countRange
+        let alternatives = symbols.filter { $0 != prefs.firstSymbol }
+        let unused = SymbolKeys.favorites.filter { !symbols.contains($0) }
         List {
             Section {
                 HStack(spacing:0) {
@@ -139,35 +204,42 @@ public struct PunctuationEditor: View {
                 }
             }
             Section {
-                ForEach(symbols,id:\.self) { value in
-                    HStack {
-                        Text(value).font(.title2)
-                        if value == prefs.firstSymbol {
-                            Spacer()
-                            Text("Tap key").font(.subheadline).foregroundStyle(.secondary)
+                ForEach(alternatives,id:\.self) { value in
+                    Menu {
+                        ForEach(unused,id:\.self) { replacement in
+                            Button(replacement) {
+                                prefs.popupSymbols = symbols.map { $0 == value ? replacement : $0 }
+                            }
                         }
+                    } label: {
+                        HStack {
+                            Text(value).font(.title2)
+                            Spacer()
+                            Label("Replace",systemImage:"arrow.triangle.2.circlepath").font(.subheadline)
+                        }.contentShape(Rectangle())
                     }
-                    .deleteDisabled(value == prefs.firstSymbol || symbols.count <= limits.lowerBound)
+                    .buttonStyle(.borderless)
+                    .deleteDisabled(symbols.count <= limits.lowerBound)
                 }
                 .onMove { offsets, destination in
-                    var order = symbols
+                    var order = alternatives
                     order.move(fromOffsets:offsets,toOffset:destination)
-                    prefs.popupSymbols = order
+                    prefs.popupSymbols = order + [prefs.firstSymbol]
                 }
                 .onDelete { offsets in
-                    var order = symbols
+                    var order = alternatives
                     order.remove(atOffsets:offsets)
-                    prefs.popupSymbols = order
+                    prefs.popupSymbols = order + [prefs.firstSymbol]
                 }
             } header: {
                 Text("Popup symbols · \(symbols.count) of \(limits.upperBound)")
             } footer: {
-                Text("Drag to reorder. Use minus to make room for a different symbol. Keep 6 to 8 symbols, including your tap key.")
+                Text("Keep 3 to 6 symbols. Tap Replace to swap a mark, even when full. Drag to reorder. The highlighted tap key stays above your thumb.")
             }
             if symbols.count < limits.upperBound {
                 Section("Add a symbol") {
                     LazyVGrid(columns:[GridItem(.adaptive(minimum:42))]) {
-                        ForEach(SymbolKeys.favorites.filter { !symbols.contains($0) },id:\.self) { value in
+                        ForEach(unused,id:\.self) { value in
                             Button { prefs.popupSymbols = symbols + [value] } label: {
                                 Text(value).font(.title2).frame(maxWidth:.infinity,minHeight:44)
                                     .contentShape(Rectangle())
@@ -217,24 +289,15 @@ private final class PopupState: ObservableObject {
     func options(_ key: KeyPopup, extras: [String], punctuation: Bool = false) {
         present(key)
         let options = SymbolStrip(preferred:key.text,extras:extras,center:key.frame.midX,available:gridWidth,punctuation:punctuation)
-        lastTick = ProcessInfo.processInfo.systemUptime
         selected = options.initial
         strip = options
     }
-    private var lastTick: TimeInterval = 0
-    func highlight(_ owner: UUID, _ dx: CGFloat, location: CGPoint, feedback: Double) {
-        guard let item, item.owner == owner, let strip else { return }
-        let x = location.y <= -3 ? Double(item.frame.minX + location.x) : nil
-        let index = strip.selection(dx, insideAt:x)
-        guard index != selected else { return }
+    func highlight(_ owner: UUID, _ dx: CGFloat) -> Bool {
+        guard item?.owner == owner, let strip else { return false }
+        let index = strip.selection(dx, previous:selected)
+        guard index != selected else { return false }
         selected = index
-        if strip.punctuation && feedback > 0 {
-            let now = ProcessInfo.processInfo.systemUptime
-            if now - lastTick >= 0.04 {
-                KeyFeedback.play(feedback * 0.45)
-                lastTick = now
-            }
-        }
+        return strip.punctuation
     }
     func symbol(_ owner: UUID) -> String? {
         guard item?.owner == owner, let strip else { return nil }
@@ -312,6 +375,7 @@ private struct TouchKey: View {
     let hint: String?
     let quick: Bool
     let insert: (String) -> Void
+    let repeatedDelete: () -> Void, symbolChanged: () -> Void
     let show: ([String]) -> Void
     @GestureState private var touching = false
     @State private var pressed = false
@@ -326,10 +390,10 @@ private struct TouchKey: View {
         held = true
         popups.options(KeyPopup(owner:owner,text:label,frame:frame),
                        extras:prefs.popupSymbols(for:label), punctuation:true)
-        KeyFeedback.play(prefs.feedback * 0.65)
     }
 
     private func begin(_ frame: CGRect) {
+        KeyFeedback.prepare(prefs.feedback)
         pressed = true
         held = false
         if label == "space" { cursor = SpacebarCursor() }
@@ -346,7 +410,7 @@ private struct TouchKey: View {
                 guard pressed && !Task.isCancelled else { return }
                 if label == "delete" {
                     while !Task.isCancelled && pressed {
-                        tap()
+                        repeatedDelete()
                         try await Task.sleep(nanoseconds: UInt64(prefs.response.repeatMS) * 1_000_000)
                     }
                 } else if label == "space" {
@@ -358,7 +422,6 @@ private struct TouchKey: View {
                     let chars = Self.accents[label.lowercased()] ?? ""
                     let more = chars.map { label == label.uppercased() ? String($0).uppercased() : String($0) }
                     popups.options(KeyPopup(owner:owner,text:hint,frame:frame), extras:more)
-                    KeyFeedback.play(prefs.feedback)
                 } else if let chars = Self.accents[label.lowercased()] {
                     held = true
                     popups.clear()
@@ -368,14 +431,17 @@ private struct TouchKey: View {
         }
     }
 
-    private func slide(_ value: DragGesture.Value, in bounds: GeometryProxy) {
+    private func slide(_ value: DragGesture.Value, in bounds: GeometryProxy, ending: Bool = false) {
         let distance = value.translation
-        if quick && !held && SymbolKeys.opensOnSwipe(vertical:distance.height) {
+        if quick && !held && SymbolKeys.opensOnSwipe(horizontal:distance.width, vertical:distance.height) {
             repeating?.cancel()
             openPunctuation(bounds.frame(in:.named("reword.keyGrid")))
         }
         if held && (quick || hint != nil) {
-            popups.highlight(owner,distance.width,location:value.location,feedback:prefs.feedback)
+            if popups.highlight(owner,distance.width), !ending,
+               !SymbolKeys.cancelsSwipe(vertical:distance.height) {
+                symbolChanged()
+            }
             return
         }
         guard label == "space" else { return }
@@ -411,9 +477,10 @@ private struct TouchKey: View {
                         slide(value,in:bounds)
                     }.onEnded { value in
                         guard pressed else { return }
-                        slide(value,in:bounds)
-                        let choice = held && value.translation.height < 48 ? popups.symbol(owner) : nil
-                        let send = !held && label != "delete" && abs(value.translation.height) < 55
+                        slide(value,in:bounds,ending:true)
+                        let cancelled = quick && SymbolKeys.cancelsSwipe(vertical:value.translation.height)
+                        let choice = held && !cancelled && value.translation.height < 48 ? popups.symbol(owner) : nil
+                        let send = !held && !cancelled && label != "delete" && abs(value.translation.height) < 55
                         end()
                         if let choice { insert(choice) }
                         else if send { tap() }
@@ -430,7 +497,7 @@ private struct TouchKey: View {
         .onDisappear { end() }
         .accessibilityElement(children:.ignore)
         .accessibilityLabel(Text(label))
-        .accessibilityHint(Text(quick ? "Hold or swipe up, then slide to select punctuation" : (hint.map { "Hold for " + $0 } ?? "")))
+        .accessibilityHint(Text(quick ? "Swipe left or right to choose punctuation, then lift to insert" : (hint.map { "Hold for " + $0 } ?? "")))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { tap() }
     }

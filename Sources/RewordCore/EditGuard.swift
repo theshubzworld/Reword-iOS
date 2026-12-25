@@ -111,38 +111,38 @@ enum SymbolKeys {
         return favorites.contains(first) ? first : "."
     }
 
-    static let defaults = ["!", "@", "#", ",", ".", "?", "'", "-"]
-    static let countRange = 6...8
+    static let defaults = ["!", "@", "#", ",", ".", "?"]
+    static let countRange = 3...6
 
-    // Keep the exact left-to-right order. A changed tap key takes the old
-    // key's slot unless it already has its own place in a custom order.
+    // Leave room for one mark to the right of the key, including on narrow screens.
+    // Preserve the order of alternatives and never discard a saved tap key on upgrade.
     static func menu(key: String, order: [String]?, oldKey: String = ".", secondary: String? = nil) -> [String] {
         let primary = favorites.contains(key) ? key : "."
-        var result: [String] = []
-        for value in order ?? defaults where favorites.contains(value) && !result.contains(value) {
-            result.append(value)
-            if result.count == countRange.upperBound { break }
-        }
+        var source = order ?? defaults
         if order == nil, let secondary, secondary != primary, favorites.contains(secondary),
-           !result.contains(secondary) {
-            result[3] = secondary
+           !source.contains(secondary) {
+            source[3] = secondary
         }
-        if !result.contains(primary) {
-            if let index = result.firstIndex(of:oldKey) {
-                result[index] = primary
-            } else if result.count == countRange.upperBound {
-                result[result.count - 1] = primary
-            } else {
-                result.append(primary)
-            }
+        if !source.contains(primary), let index = source.firstIndex(of:oldKey) {
+            source[index] = primary
         }
-        for value in defaults where result.count < countRange.lowerBound && !result.contains(value) {
+        var result: [String] = []
+        for value in source where value != primary && favorites.contains(value) && !result.contains(value) {
+            result.append(value)
+            if result.count == countRange.upperBound - 1 { break }
+        }
+        for value in [",", "?", ".", "!"] where result.count < countRange.lowerBound - 1 &&
+            value != primary && !result.contains(value) {
             result.append(value)
         }
+        result.insert(primary, at:result.count - 1)
         return result
     }
 
-    static func opensOnSwipe(vertical: Double) -> Bool { vertical <= -10 }
+    static func opensOnSwipe(horizontal: Double, vertical: Double) -> Bool {
+        vertical <= -7 || (abs(horizontal) >= 12 && abs(horizontal) > vertical)
+    }
+    static func cancelsSwipe(vertical: Double) -> Bool { vertical >= 28 }
 }
 
 // Keep both edges of Space fixed. Transfer only the width difference from Return.
@@ -198,7 +198,10 @@ struct SymbolStrip {
             }
         }
         let count = Double(options.count + (punctuation ? 0 : 1))
-        let cell = min(punctuation ? 46.0 : 38.0, max(1, available - 8) / count)
+        // On the right edge, fit the last half-key and its neighbor without shifting the anchor.
+        let cell = punctuation
+            ? max(1, min(36, (available - 4 - center) / 1.5, (available - 8) / count))
+            : min(38.0, max(1, available - 8) / count)
         let anchor = punctuation ? (options.firstIndex(of:preferred) ?? 0) : 0
         let ideal = center - (Double(anchor) + 0.5) * cell
         let start = min(max(4,ideal), max(4,available - 4 - count * cell))
@@ -214,13 +217,75 @@ struct SymbolStrip {
         origin = start
     }
 
-    // Slide from the key by feel, or point directly at a visible symbol.
-    // Near the right screen edge the popup cannot always center on its key.
-    func selection(_ translation: Double, insideAt x: Double? = nil) -> Int {
-        if punctuation, let x {
-            return min(items.count - 1, max(0, Int(floor((x - origin) / width))))
+    // Use the same touch-down origin above and below the key. A small dead
+    // band prevents a selection flipping back on release near a boundary.
+    func selection(_ translation: Double, previous: Int? = nil) -> Int {
+        let limit = items.count - 1
+        if !punctuation {
+            return min(limit, max(0, initial + Int((translation / width).rounded())))
         }
-        return min(items.count - 1, max(0, initial + Int((translation / width).rounded())))
+        let distance = abs(translation)
+        let first = min(14.0, width * 0.44)
+        let steps = distance < first ? 0 : 1 + Int((distance - first) / width)
+        let index = min(limit, max(0, initial + (translation < 0 ? -steps : steps)))
+        if let previous, abs(previous - index) == 1, items.indices.contains(previous) {
+            let boundary = first + Double(min(abs(previous - initial), abs(index - initial))) * width
+            let returning = abs(previous - initial) > abs(index - initial)
+            if returning && distance > boundary - 3 && Double(previous - initial) * translation > 0 {
+                return previous
+            }
+        }
+        return index
+    }
+}
+
+// Presets use the same strength value as the slider, including on older installs.
+enum HapticPreset: Int, CaseIterable {
+    case soft = 15, balanced = 30, crisp = 50
+    var strength: Double { Double(rawValue) / 100 }
+    var title: String {
+        switch self {
+        case .soft: return "Soft"
+        case .balanced: return "Balanced"
+        case .crisp: return "Crisp"
+        }
+    }
+    func matches(_ strength: Double) -> Bool { abs(self.strength - strength) < 0.0001 }
+}
+
+enum FeedbackEvent {
+    case key, spaceOrReturn, delete, deleteRepeat, symbolMove, symbolCommit
+}
+
+// Rate limiting applies only to feedback. It must never gate the actual edit.
+struct FeedbackCadence {
+    private var lastDelete = -Double.infinity
+    private var lastSelection = -Double.infinity
+
+    mutating func pulse(_ event: FeedbackEvent, strength: Double, clicks: Bool,
+                        now: TimeInterval) -> (strength: Double, click: Bool) {
+        let base = min(1, max(0, strength))
+        switch event {
+        case .key:
+            return (base, clicks)
+        case .spaceOrReturn:
+            return (min(1, base * 1.25), clicks)
+        case .delete:
+            lastDelete = now
+            return (base, clicks)
+        case .deleteRepeat:
+            guard now - lastDelete >= 0.115 else { return (0, false) }
+            lastDelete = now
+            return (base * 0.55, clicks)
+        case .symbolMove:
+            guard base > 0, now - lastSelection >= 0.09 else { return (0, false) }
+            lastSelection = now
+            return (base * 0.45, false)
+        case .symbolCommit:
+            let recentTick = now - lastSelection < 0.08
+            lastSelection = -Double.infinity
+            return (recentTick ? 0 : base, clicks)
+        }
     }
 }
 
@@ -232,8 +297,8 @@ public struct TypingResponse: Codable, Equatable, Sendable {
     private var hold: Int?
     private var punctuationHold: Int?
     public var punctuationMS: Int {
-        get { min(300, max(80, punctuationHold ?? 120)) }
-        set { punctuationHold = min(300, max(80, newValue)) }
+        get { min(300, max(10, punctuationHold ?? 60)) }
+        set { punctuationHold = min(300, max(10, newValue)) }
     }
     private var cursor: Int?
     private var repeatRate: Int?

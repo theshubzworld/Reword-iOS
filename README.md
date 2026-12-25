@@ -17,7 +17,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/iOS-17%2B-181920?style=flat-square&logo=apple&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0%20(build%208)-7c3aed?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0%20(build%2010)-7c3aed?style=flat-square" />
   <img alt="Toolchain" src="https://img.shields.io/badge/built%20with-SwiftPM%20%2B%20xtool-2563eb?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" />
 </p>
@@ -29,7 +29,8 @@
 Apple’s built-in Writing Tools hide behind extra menus and rewrite casual texts like corporate HR emails. **Reword** is a full everyday QWERTY keyboard that puts human-sounding writing tools in one calm line right above your keys.
 
 - **Full daily QWERTY:** Lowercase unshifted keys, `123` / `#+=` pages, configurable key height/gap/radius/font/feedback, one-hand layout, smart punctuation, corrections after Space, and cursor scrubbing.
-- **Quick punctuation** — Hold the key beside Space for 120 ms or swipe up immediately. Slide to choose and lift to insert. Drag down to cancel. In Keyboard > Spacebar shortcuts, choose the tap key, set the delay from 80 to 300 ms, and reorder 6–8 symbols. Fast typing changes letter timing independently.
+- **Typing feedback** — Under Keyboard > Typing feedback, try Soft (15%), Balanced (30%) or Crisp (50%). Fine-tune the slider or set it to zero for clicks alone. The app saves your choices. Quick settings only change the current keyboard session. Space and Return feel slightly stronger, and holding Backspace limits repeated feedback without slowing deletion. Test clicks in a text field with Reword selected. The in-app preview tests haptics only.
+- **Quick punctuation** — Swipe sideways or up on the key beside Space. Lift to insert the highlighted mark or drag down to cancel. The popup uses 3–6 symbols and keeps the tap key above its button. In Keyboard > Spacebar shortcuts, tap Popup symbols to replace or reorder alternatives. The hold delay defaults to 60 ms, adjustable from 10 to 300 ms independently of Fast typing.
 - **20 built-in writing actions:** `Fix`, `Improve`, `Humanize`, `Reply`, `Rewrite`, `Professional`, `Casual`, `Shorten`, `Expand`, `Simplify`, `Make clearer`, `Summarize`, `Explain`, `Answer`, `Explain code`, `Translate`, `Hinglish`, `Tone`, `Split`, and `Custom` — plus saved custom prompts and a toolbar editor.
 - **Human tone guardrails:** 5 personas (`Auto`, `Boss`, `Client`, `Friend`, `Bae`), your own writing samples, and an Anti-AI cliché filter.
 - **4 studio themes + Auto:** `Graphite Glass`, `Ceramic Frost`, `Warm Paper`, and `OLED Stealth` (plus `Auto` matching iOS Light/Dark Mode).
@@ -46,7 +47,7 @@ Reword-iOS/
 ├── xtool.yml                     # Bundle ID, iconPath, app & keyboard extension
 ├── Support/
 │   ├── AppIcon.png               # Approved 1024×1024 full-bleed iOS icon
-│   ├── RewordApp-Info.plist      # Companion app metadata (v2.0.0, build 8)
+│   ├── RewordApp-Info.plist      # Companion app metadata (v2.0.0, build 10)
 │   ├── RewordKeyboard-Info.plist # com.apple.keyboard-service extension
 │   └── *.entitlements            # App Group sync container
 ├── Sources/

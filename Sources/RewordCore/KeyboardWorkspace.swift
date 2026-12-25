@@ -33,7 +33,10 @@ public struct KeyboardWorkspace: View {
                 KeySurface(p, page: model.page == .letters ? 0 : (model.page == .numbers ? 1 : 2),
                            upper: model.shifted || model.locked, locked: model.locked, globe: model.globe,
                            wide: model.wide, extra: model.special, enter: model.returnLabel,
-                           tap: key, move: model.move, tracking: model.trackCursor)
+                           tap: key, move: model.move, tracking: model.trackCursor,
+                           repeatedDelete: { model.delete(repeating:true) },
+                           symbolChanged: { model.keyFeedback(.symbolMove) },
+                           insertSymbol: { model.type($0, symbol:true) })
                     .equatable()
                     .zIndex(1)
             } else {
@@ -322,18 +325,12 @@ public struct KeyboardWorkspace: View {
                 Toggle("Number row",isOn:$model.prefs.numbers)
                 Toggle("Word suggestions",isOn:$model.prefs.suggestions)
                 Toggle("Key popups",isOn:$model.prefs.previews)
+                HapticControls(strength:$model.prefs.feedback,palette:colors)
                 Toggle("Key clicks",isOn:$model.prefs.keyClicks)
                 Toggle("Punctuation right of Space",isOn:$model.prefs.punctuation)
                 Toggle("Double space for period",isOn:$model.prefs.period)
                 Toggle("Symbols on letters",isOn:$model.prefs.letterSymbols)
                 CursorSpeedControl(speed:$model.prefs.cursorSpeed)
-                HStack {
-                    Text("Haptics")
-                    Slider(value:$model.prefs.feedback,in:0...1,step:0.05,onEditingChanged:{ active in
-                        if !active { model.haptic() }
-                    })
-                    Button("Test") { model.haptic() }.foregroundStyle(colors.accent)
-                }
                 choices(["Left","Full","Right"],active:p.hand) { model.prefs.hand = $0 }
                 HStack {
                     Text("Height")

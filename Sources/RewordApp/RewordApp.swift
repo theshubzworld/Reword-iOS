@@ -114,13 +114,10 @@ struct KeyboardSetup: View {
                         Picker("Accent",selection:$p.accent) {
                             ForEach(["Theme","Ocean","Iris","Forest","Rose"],id:\.self) { Text($0) }
                         }
-                        VStack(alignment:.leading) {
-                            LabeledContent("Haptic strength",value:p.feedback.formatted(.percent.precision(.fractionLength(0))))
-                            Slider(value:$p.feedback,in:0...1,step:0.05,onEditingChanged:{ active in
-                                if !active { KeyFeedback.play(p.feedback) }
-                            })
-                        }
                         Toggle("Key popups",isOn:$p.previews)
+                    }
+                    Section("Typing feedback") {
+                        HapticControls(strength:$p.feedback)
                         Toggle("Key clicks",isOn:$p.keyClicks)
                         if p.keyClicks {
                             Text("Clicks follow iPhone Keyboard Feedback → Sound. Test them in the Home text field with Reword selected.").font(.caption)
@@ -130,11 +127,11 @@ struct KeyboardSetup: View {
                         Toggle("Punctuation right of Space",isOn:$p.punctuation)
                         if p.punctuation {
                             FavoriteSymbolPicker(symbol:$p.firstSymbol)
-                            responseDelay("Punctuation hold", $p.response.punctuationMS, 80...300, step:10)
+                            responseDelay("Punctuation hold", $p.response.punctuationMS, 10...300, step:10)
                             NavigationLink { PunctuationEditor(prefs:$p) } label: {
                                 LabeledContent("Popup symbols",value:p.popupSymbols.joined(separator:" "))
                             }
-                            Text("Hold the key or swipe up for instant access. Slide to a symbol and lift to insert it. Drag down to cancel.").font(.caption)
+                            Text("Swipe left, right or up without waiting. Lift on the highlighted mark or drag down to cancel. Very short delays can show the popup on a tap.").font(.caption)
                         }
                         Toggle("Symbols on letter keys",isOn:$p.letterSymbols)
                         if p.letterSymbols {

@@ -1,47 +1,74 @@
-<p align="center">
-  <img src="./docs/assets/og-banner.png" alt="Reword — Type. Fix. Humanize. Reply." width="100%" />
-</p>
+<div align="center">
 
-<h1 align="center">Reword for iOS</h1>
+<img src="./docs/assets/og-banner.png" alt="Reword — Type. Fix. Humanize. Reply." width="100%" />
 
-<p align="center">
-  <strong>Type. Fix. Humanize. Reply.</strong><br />
-  A full daily QWERTY iPhone keyboard built with SwiftUI and <code>xtool</code> — 20 writing actions, 4 studio themes, voice note transcription, and 9 BYOK AI providers. Zero accounts, zero keystroke logging.
-</p>
+<br />
 
-<p align="center">
-  <a href="https://theshubzworld.github.io/Reword-iOS/"><strong>🌐 Website</strong></a> ·
-  <a href="https://github.com/theshubzworld/Reword-iOS"><strong>GitHub</strong></a> ·
-  <a href="https://buymeacoffee.com/shubzworld"><strong>☕ Buy Me a Coffee</strong></a>
-</p>
+### Type. Fix. Humanize. Reply.
 
-<p align="center">
-  <img alt="Platform" src="https://img.shields.io/badge/iOS-17%2B-181920?style=flat-square&logo=apple&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0%20(build%2014)-7c3aed?style=flat-square" />
-  <img alt="Toolchain" src="https://img.shields.io/badge/built%20with-SwiftPM%20%2B%20xtool-2563eb?style=flat-square" />
-  <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" />
-</p>
+**A full daily QWERTY iPhone keyboard built with SwiftUI and `xtool` — 20 writing actions, 4 studio themes, voice notes, and 9 BYOK AI providers.** Zero accounts, zero keystroke logging.
+
+<br />
+
+<a href="#-build--install-windows--wsl2--xtool"><img src="https://img.shields.io/badge/%E2%AC%87%20Get%20Reword-iOS%2017%2B-7c3aed?style=for-the-badge" alt="Get Reword for iOS 17+"></a>&nbsp;
+<a href="https://theshubzworld.github.io/Reword-iOS/"><img src="https://img.shields.io/badge/%F0%9F%8C%90%20Website-theshubzworld.github.io%2FReword--iOS-181920?style=for-the-badge" alt="Reword Website"></a>&nbsp;
+<a href="https://buymeacoffee.com/shubzworld"><img src="https://img.shields.io/badge/%E2%98%95%20Buy%20Me%20a%20Coffee-Support%20Reword-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=181920" alt="Buy Me a Coffee"></a>
+
+<br />
+
+[![Platform](https://img.shields.io/badge/iOS-17%2B-181920?style=flat-square&logo=apple&logoColor=white)](https://github.com/theshubzworld/Reword-iOS)
+[![Version](https://img.shields.io/badge/version-2.0.0%20(build%2014)-7c3aed?style=flat-square)](https://github.com/theshubzworld/Reword-iOS)
+[![Toolchain](https://img.shields.io/badge/SwiftPM%20%2B%20xtool-2563eb?style=flat-square)](#-build--install-windows--wsl2--xtool)
+[![License](https://img.shields.io/badge/license-Apache%202.0-10b981?style=flat-square)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-f59e0b?style=flat-square)](#-contributing)
+
+<br />
+
+[**Why Reword**](#-why-reword) ·
+[**Features**](#-features) ·
+[**Build & Install**](#-build--install-windows--wsl2--xtool) ·
+[**BYOK Providers**](#-supported-byok-providers) ·
+[**Privacy**](#-privacy-by-design) ·
+[**Contributing**](#-contributing) ·
+[**More Apps**](#-more-apps-by-shubz-world)
+
+</div>
 
 ---
 
-## Why Reword?
+## ✨ Why Reword
 
 Apple’s built-in Writing Tools hide behind extra menus and rewrite casual texts like corporate HR emails. **Reword** is a full everyday QWERTY keyboard that puts human-sounding writing tools in one calm line right above your keys.
 
-- **Full daily QWERTY:** Lowercase unshifted keys, `123` / `#+=` pages, configurable key height/gap/radius/font/feedback, one-hand layout, smart punctuation, corrections after Space, and cursor scrubbing.
-- **Typing feedback** — Under Keyboard > Typing feedback, try Soft (15%), Balanced (30%) or Crisp (50%). Fine-tune the slider or set it to zero for clicks alone. The app saves your choices. Quick settings only change the current keyboard session. Space and Return feel slightly stronger, and holding Backspace limits repeated feedback without slowing deletion. Test clicks in a text field with Reword selected. The in-app preview tests haptics only.
-- **Backspace** — Touch to delete immediately. Holding starts repeats after 150 ms by default. Under Keyboard > Typing & Response, set the hold delay (100–500 ms) and repeat speed (Slow 60 ms, Normal 50 ms, Fast 40 ms). Letter timing and Fast typing do not affect Backspace.
-- **Quick punctuation** — Swipe sideways or up on the key beside Space. Taps and selection ticks use 20% of your haptic strength. After a tick, lifting inserts the mark without a second vibration. Lift to insert the highlighted mark or drag down to cancel. The popup uses 3–6 symbols and keeps the tap key above its button. In Keyboard > Spacebar shortcuts, tap Popup symbols to replace or reorder alternatives. The hold delay defaults to 60 ms, adjustable from 10 to 300 ms independently of Fast typing.
-- **20 built-in writing actions:** `Fix`, `Improve`, `Humanize`, `Reply`, `Rewrite`, `Professional`, `Casual`, `Shorten`, `Expand`, `Simplify`, `Make clearer`, `Summarize`, `Explain`, `Answer`, `Explain code`, `Translate`, `Hinglish`, `Tone`, `Split`, and `Custom` — plus saved custom prompts and a toolbar editor.
-- **Smart Text Capture** — Highlight a passage to process just that text, or leave the cursor anywhere to use the entire draft. The keyboard checks both sides and retraces its moves before submitting. If any text is missing, use Select All and Copy in the original app. In the keyboard, open Writing Tools and tap Paste. Check Preview and the character count, then choose Humanize or another action. This uses the copied text directly. If the selection does not match, choose Copy result and paste it over the original in the app. Replace and Undo recheck the text and edit in small groups, checking emoji and line breaks individually. If the editor hides too much context, select the original to enable Replace without another AI request. To undo manually, select the exact rewrite and tap Undo. If an interrupted edit cannot be verified, copy the original from the result panel before leaving the keyboard. Scratchpad uses the same selection priority and shows the captured character count and provider.
-- **Human tone guardrails:** 5 personas (`Auto`, `Boss`, `Client`, `Friend`, `Bae`), your own writing samples, and an Anti-AI cliché filter.
-- **4 studio themes + Auto:** `Graphite Glass`, `Ceramic Frost`, `Warm Paper`, and `OLED Stealth` (plus `Auto` matching iOS Light/Dark Mode).
-- **Voice notes & Scratchpad:** Companion SwiftUI app for longer drafts and voice note transcription (Groq `whisper-large-v3-turbo`, OpenAI `gpt-transcribe`, or Gemini).
-- **9 BYOK providers — zero subscription:** Bring your own API key for `Groq`, `OpenAI`, `Gemini`, `Claude`, `OpenRouter`, `Cerebras`, `Mistral`, `Ollama`, or any `Custom` OpenAI-compatible endpoint. Includes a **Private Mode** toggle.
+### Reword at a glance
+
+| | **Reword (iOS)** | Apple Writing Tools | Subscription AI Keyboards |
+| :-- | :-: | :-: | :-: |
+| Price | **Free, open source** | Built-in (iPhone 15 Pro+) | Monthly subscription |
+| 20 one-tap actions + Hinglish + Split | ✅ | Limited | Partial |
+| 9 BYOK AI providers + local Ollama | ✅ | ❌ | ❌ |
+| Works on any iOS 17+ iPhone | ✅ | Hardware locked | ✅ |
+| Keystroke logging / account required | **Never** | Apple account | Account + telemetry |
+| 4 studio themes + custom haptics | ✅ | ❌ | Partial |
 
 ---
 
-## Architecture
+## 🧰 Features
+
+- **Full daily QWERTY:** Lowercase unshifted keys, `123` / `#+=` pages, configurable key height/gap/radius/font/feedback, one-hand layout, smart punctuation, corrections after Space, and cursor scrubbing.
+- **Typing feedback:** Under **Keyboard → Typing feedback**, try **Soft (15%)**, **Balanced (30%)**, or **Crisp (50%)**, fine-tune the slider, or set it to zero for clicks alone. Space and Return feel slightly stronger, and holding Backspace limits repeated feedback without slowing deletion.
+- **Tuned Backspace:** Touch to delete immediately; holding starts repeats after `150 ms` by default. Adjust hold delay (`100–500 ms`) and repeat speed (`Slow 60 ms`, `Normal 50 ms`, `Fast 40 ms`) under **Keyboard → Typing & Response**.
+- **Quick punctuation:** Swipe sideways or up on the key beside Space. Lift to insert the highlighted mark or drag down to cancel. Customize `3–6` popup symbols and hold delay (`10–300 ms`) under **Keyboard → Spacebar shortcuts**.
+- **20 built-in writing actions:** `Fix`, `Improve`, `Humanize`, `Reply`, `Rewrite`, `Professional`, `Casual`, `Shorten`, `Expand`, `Simplify`, `Make clearer`, `Summarize`, `Explain`, `Answer`, `Explain code`, `Translate`, `Hinglish`, `Tone`, `Split`, and `Custom` — plus saved custom prompts and a toolbar editor.
+- **Smart Text Capture & Safe Replace:** Highlight a passage to process just that text, or leave the cursor anywhere to use the entire draft. Includes Paste fallback in Writing Tools, emoji/line-break safe replacements, and 1-tap Undo.
+- **Human tone guardrails:** 5 personas (`Auto`, `Boss`, `Client`, `Friend`, `Bae`), your own writing samples, and an Anti-AI cliché filter.
+- **4 studio themes + Auto:** `Graphite Glass`, `Ceramic Frost`, `Warm Paper`, and `OLED Stealth` (plus `Auto` matching iOS Light/Dark Mode).
+- **Voice notes & Scratchpad:** Companion SwiftUI app for longer drafts and voice note transcription (Groq `whisper-large-v3-turbo`, OpenAI `gpt-transcribe`, or Gemini).
+
+<details>
+<summary><b>🗂️ Project architecture</b></summary>
+
+<br>
 
 ```text
 Reword-iOS/
@@ -63,9 +90,11 @@ Reword-iOS/
 └── docs/                         # Unified 4-theme GitHub Pages website (incl. mark.svg & og-banner.png)
 ```
 
+</details>
+
 ---
 
-## Build & Install (Windows + WSL2 + `xtool`)
+## 🚀 Build & Install (Windows + WSL2 + `xtool`)
 
 Requires Windows with WSL2 (`RewordUbuntu`), Swift 6.4 Linux toolchain, [`xtool`](https://github.com/xtool-org/xtool) v2, a slimmed Xcode SDK, Python 3, and your Apple signing account (free Apple ID works for personal device installs).
 
@@ -84,11 +113,11 @@ Omit `-Install` to build and verify the `.ipa` without deploying. The script use
 1. *(Free Apple ID only)* **Settings → General → VPN & Device Management** → trust your Apple ID certificate.
 2. Enable **Developer Mode** if prompted (**Settings → Privacy & Security → Developer Mode**).
 3. Add the keyboard: **Settings → General → Keyboard → Keyboards → Add New Keyboard… → Reword**, then turn on **Allow Full Access** so settings sync and BYOK AI requests work.
-4. Open **Reword** → choose your theme and configure any BYOK provider under **Voice & AI**.
+4. Open **Reword** → choose your theme and configure any BYOK provider under **AI**.
 
 ---
 
-## Supported BYOK Providers
+## 🔌 Supported BYOK Providers
 
 | Provider | Endpoint | Default Model | Voice Transcription |
 | :--- | :--- | :--- | :--- |
@@ -104,29 +133,145 @@ Omit `-Install` to build and verify the `.ipa` without deploying. The script use
 
 ---
 
-## Privacy
+## 🛡️ Privacy by Design
 
 - **Zero keystroke logging** — normal typing never leaves your iPhone.
 - **Direct HTTPS BYOK calls** — text is sent to your chosen provider only when you tap an AI action.
 - **No Reword account, no analytics, no telemetry.**
-- **Private Mode** available inside preferences.
+- **Private Mode** available inside preferences to block all cloud requests.
 
 ---
 
-## More Apps by Shubz World
+## 🤝 Contributing
 
-| App | What It Does | Links |
-| :--- | :--- | :--- |
-| **WinMaid** | Daily Windows storage caretaker, AppData X-Ray & AI model offloader | [Website](https://theshubzworld.github.io/WinMaid/) · [GitHub](https://github.com/theshubzworld/WinMaid) |
-| **SliceRing** | Hold Space on any file for a radial wheel of 35+ instant local actions | [Website](https://theshubzworld.github.io/SliceRing/) · [GitHub](https://github.com/theshubzworld/SliceRing) |
-| **ShutDaCut** | Local-first AI video editor for Windows with LUTs, captions & GPU export | [Website](https://theshubzworld.github.io/ShutDaCut/) · [GitHub](https://github.com/theshubzworld/ShutDaCut) |
-| **RecordME** | Screen recorder, screenshot annotator & instant OCR studio for Windows | [Website](https://theshubzworld.github.io/RecordME/) · [GitHub](https://github.com/theshubzworld/RecordME) |
-| **OwliO** | Local-first voice dictation studio for Windows | [Website](https://theshubzworld.github.io/OwliO/) · [GitHub](https://github.com/theshubzworld/OwliO) |
-| **LiftDaFrame** | Instant frame extraction & media utility for Windows | [Website](https://theshubzworld.github.io/LiftDaFrame/) · [GitHub](https://github.com/theshubzworld/LiftDaFrame) |
+Contributions are very welcome — whether that's keyboard ergonomics, new writing prompts, themes, or provider support.
+
+1. Fork the repo and branch from `main`:
+   ```powershell
+   git checkout -b feature/my-improvement
+   ```
+2. Make your change, then confirm checks pass:
+   ```powershell
+   python Tests/verify.py
+   .\Build-Reword.ps1
+   ```
+3. Commit and open a Pull Request.
+
+Found a bug or have an idea? [Open an issue](https://github.com/theshubzworld/Reword-iOS/issues).
 
 ---
 
-## License & Support
+## 🧩 More apps by Shubz World
 
-Licensed under the [Apache License 2.0](./LICENSE).  
-Built by **Shubz World** ([@theshubzworld](https://github.com/theshubzworld)) · [theinstadna.com](https://theinstadna.com) · [Buy Me a Coffee](https://buymeacoffee.com/shubzworld)
+<table>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/InstaGrab-iOS/">
+        <img src="docs/assets/instagrab-icon-128.png" width="36" height="36" alt="InstaGrab" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/InstaGrab-iOS/">InstaGrab</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/InstaGrab-iOS/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/InstaGrab-iOS">GitHub</a><br />
+      <sub>Native SwiftUI iPhone app &amp; Share Extension — Quick Grab authorized Instagram Reels, photos &amp; carousels straight to an offline Library and add-only Photos.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/ComfiO/">
+        <img src="docs/assets/comfio-icon-128.png" width="36" height="36" alt="ComfiO" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/ComfiO/">ComfiO</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/ComfiO/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/ComfiO">GitHub</a><br />
+      <sub>Local-first Windows hub for multiple ComfyUI builds, shared multi-drive model folders, versioned Workflow Vaults &amp; Hugging Face model scanning.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/WinMaid/">
+        <img src="docs/assets/winmaid-icon-128.png" width="36" height="36" alt="WinMaid" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/WinMaid/">WinMaid</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/WinMaid/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/WinMaid">GitHub</a><br />
+      <sub>Daily Windows storage caretaker — AppData X-Ray, 32× parallel safe cache sweep, C: → D: AI model offloader via NTFS junctions &amp; exact BLAKE2b duplicate hunter.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/SliceRing/">
+        <img src="docs/assets/slicering-icon-128.png" width="36" height="36" alt="SliceRing" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/SliceRing/">SliceRing</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/SliceRing/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/SliceRing">GitHub</a><br />
+      <sub>Hold <code>Space</code> on any file in Windows Explorer or Desktop for 35+ instant local actions — live exact-KB compression, visual trimmer, 600 DPI PDF to PNG &amp; one-click Undo.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/ShutDaCut/">
+        <img src="docs/assets/shutdacut-icon-128.png" width="36" height="36" alt="ShutDaCut" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/ShutDaCut/">ShutDaCut</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/ShutDaCut/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/ShutDaCut">GitHub</a><br />
+      <sub>Free, local-first AI video editor for Windows — 60fps multi-track timeline, Groq Whisper word-synced lyrics, Premiere Color &amp; WebAudio EQ, 8 Design Systems &amp; NVIDIA NVENC + optional RTX NGX 4K upscaling.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/RecordME/">
+        <img src="docs/assets/recordme-icon-128.png" width="36" height="36" alt="Recordme" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/RecordME/">Recordme</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/RecordME/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/RecordME">GitHub</a><br />
+      <sub>Free Windows system-tray screen recorder, 5 ms freeze-frame snip with auto window snap, 13-tool Paint Studio, 65 ms offline OCR &amp; smart auto-zoom motion editor.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/OwliO/">
+        <img src="docs/assets/owlio-icon-128.png" width="36" height="36" alt="Owlio" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/OwliO/">Owlio</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/OwliO/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/OwliO">GitHub</a><br />
+      <sub>Free, 100% offline Windows voice typing across 100+ languages, 27 Indian languages &amp; Hinglish powered by local Whisper, Bodhan Flex &amp; Parakeet TDT.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="52">
+      <a href="https://theshubzworld.github.io/LiftDaFrame/">
+        <img src="docs/assets/liftdaframe-icon-128.png" width="36" height="36" alt="LiftDaFrame" />
+      </a>
+    </td>
+    <td>
+      <strong><a href="https://theshubzworld.github.io/LiftDaFrame/">LiftDaFrame</a></strong> &nbsp;·&nbsp; <a href="https://theshubzworld.github.io/LiftDaFrame/">Website</a> &nbsp;·&nbsp; <a href="https://github.com/theshubzworld/LiftDaFrame">GitHub</a><br />
+      <sub>Free local-first Windows 120 FPS &amp; 4K Video AI studio powered by RIFE optical flow, NVIDIA RTX VSR 4K &amp; DLSS 5.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 📄 License
+
+Released under the **Apache License 2.0**. See [LICENSE](LICENSE) for the full terms.
+
+<br>
+
+<div align="center">
+
+<img src="docs/assets/reword-icon-128.png" width="44" height="44" alt="Reword icon">
+
+**Reword** · *Type. Fix. Humanize. Reply.*
+
+<sub>Crafted for iOS with ❤️ by <a href="https://github.com/theshubzworld">Shubz World (@theshubzworld)</a> · <a href="https://theinstadna.com">theinstadna.com</a> · Instagram: <a href="https://instagram.com/theinstadna">@theinstadna</a> · <a href="https://instagram.com/shubz.ai.labs">@shubz.ai.labs</a></sub>
+
+<br><br>
+
+<a href="https://buymeacoffee.com/shubzworld"><img src="https://img.shields.io/badge/%E2%98%95%20Buy%20Me%20a%20Coffee-Support%20Shubz%20World-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=181920" alt="Buy Me a Coffee"></a>
+
+</div>

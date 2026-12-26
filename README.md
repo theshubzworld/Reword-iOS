@@ -48,17 +48,19 @@ Reword-iOS/
 ├── Package.swift                 # SwiftPM manifest (iOS 17+)
 ├── xtool.yml                     # Bundle ID, iconPath, app & keyboard extension
 ├── Support/
-│   ├── AppIcon.png               # Approved 1024×1024 full-bleed iOS icon
+│   ├── AppIcon.png               # Full-bleed 1024×1024 opaque RGB iOS icon (-5° vector export)
 │   ├── RewordApp-Info.plist      # Companion app metadata (v2.0.0, build 14)
 │   ├── RewordKeyboard-Info.plist # com.apple.keyboard-service extension
 │   └── *.entitlements            # App Group sync container
 ├── Sources/
-│   ├── RewordCore/               # Shared themes, settings, prompts, Tone Radar, AI client, edit guards
+│   ├── RewordCore/               # Shared themes, BrandLogo, settings, prompts, Tone Radar, AI client, edit guards
 │   ├── RewordApp/                # Companion SwiftUI app (setup, themes, provider setup, voice, scratchpad)
 │   └── RewordKeyboard/           # UIInputViewController full QWERTY keyboard & drawers
+├── brandkit/exports/             # Editable SVG master (reword-mark.svg) & PNG icon kit
 ├── Build-Reword.ps1              # Windows WSL2 + xtool staging, build, check & install script
 ├── Install-Reword-Fast.ps1       # Windows Apple Mobile Device Service relay installer (port 27015)
-└── docs/                         # Unified 4-theme GitHub Pages website
+├── AGENTS.md                     # Build, icon, and verification invariants
+└── docs/                         # Unified 4-theme GitHub Pages website (incl. mark.svg & og-banner.png)
 ```
 
 ---

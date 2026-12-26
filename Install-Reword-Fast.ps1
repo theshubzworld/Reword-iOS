@@ -76,9 +76,7 @@ netsh interface portproxy add v4tov4 listenport=27015 connectaddress=127.0.0.1 c
 Write-Host "[4/4] Installing RewordApp.ipa onto your iPhone..." -ForegroundColor Green
 try {
     Write-Host "Unlock your iPhone and tap Trust if prompted."
-    Invoke-RewordLinux -Directory $PSScriptRoot -Stage 'iPhone installation' -Command @(
-        "USBMUXD_SOCKET_ADDRESS=$($wslHost):27015", 'xtool', 'install', '--usb', $ipaWSL
-    )
+    Invoke-RewordPhoneInstall -Directory $PSScriptRoot -RelayHost $wslHost -Archive $ipaWSL
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
     Read-Host "Press Enter to close"

@@ -27,17 +27,19 @@ public struct KeyboardWorkspace: View {
     private let emojis = "😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😋 😜 🤪 🤗 🤔 🫡 😎 🥳 😏 😒 😞 😔 😢 😭 😤 😡 😱 😴 🤯 🤩 🥹 🫶 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💯 🔥 ✨ 👍 👎 👋 🙌 👏 🤝 🙏 💪 🤞 👌 ✌️ 🥂 🎉 🎂 🌹 ☀️ 🌙 ⭐ 🐶 🐱 🍕 ☕ 🚀 ✅ ⚡ 📍 👀"
     public var body: some View {
         VStack(spacing: 3) {
-            if model.panel == .keys && expanded { quickBar.frame(height: 35) }
-            toolbar.frame(height: 39).zIndex(0)
+            if model.panel == .keys && expanded { quickBar.frame(height: 35).disabled(model.reading) }
+            toolbar.frame(height: 39).zIndex(0).disabled(model.committing || (model.reading && model.panel == .keys))
             if model.panel == .keys {
                 KeySurface(p, page: model.page == .letters ? 0 : (model.page == .numbers ? 1 : 2),
                            upper: model.shifted || model.locked, locked: model.locked, globe: model.globe,
                            wide: model.wide, extra: model.special, enter: model.returnLabel,
                            tap: key, move: model.move, tracking: model.trackCursor,
                            repeatedDelete: { model.delete(repeating:true) },
+                           symbolBegan: model.beginSymbolGesture,
                            symbolChanged: { model.keyFeedback(.symbolMove) },
                            insertSymbol: { model.type($0, symbol:true) })
                     .equatable()
+                    .disabled(model.reading)
                     .zIndex(1)
             } else {
                 panel.padding(8).background(colors.cardBackground, in: RoundedRectangle(cornerRadius: 14))
@@ -129,6 +131,10 @@ public struct KeyboardWorkspace: View {
             Label("Slide to move cursor",systemImage:"arrow.left.and.right")
                 .font(.subheadline.weight(.medium))
                 .frame(maxWidth:.infinity)
+        } else if model.showUndoHint && model.canUndo {
+            Text("Select the exact rewrite, then tap Undo.")
+                .font(.caption).lineLimit(2).frame(maxWidth:.infinity)
+            icon("xmark","Dismiss Undo tip") { model.showUndoHint = false }
         } else if p.suggestions && !model.candidates.isEmpty {
             ForEach(model.candidates, id: \.self) { item in
                 Button { model.chooseSuggestion(item) } label: {
@@ -167,21 +173,23 @@ public struct KeyboardWorkspace: View {
                 Text(title).lineLimit(1).font(.headline).layoutPriority(1)
                 Spacer(minLength:0)
                 if model.working { ProgressView().scaleEffect(0.8) }
-                Text(model.label.isEmpty ? (model.isTest ? "Test" : (p.privateMode ? "Private" : p.provider.rawValue)) : model.label)
-                    .font(.caption).foregroundStyle(colors.inkMuted).lineLimit(1)
-                if model.panel != .tools { icon("square.grid.2x2","All tools") { open(.tools) } }
+                if model.panel != .result || !model.label.isEmpty {
+                    Text(model.label.isEmpty ? (model.isTest ? "Test" : (p.privateMode ? "Private" : p.provider.rawValue)) : model.label)
+                        .font(.caption).foregroundStyle(colors.inkMuted).lineLimit(1)
+                }
+                if model.panel != .tools && !model.reading { icon("square.grid.2x2","All tools") { open(.tools) } }
                 hideButton
             }
         }
     }
     private var title: String {
         switch model.panel {
-        case .result: return model.action
+        case .result: return model.capture?.scope.rawValue ?? model.action
         case .voice: return "Voice"
         case .vibe: return "Vibe Pad"
         case .settings: return "Quick settings"
         case .snippets: return "Clipboard"
-        case .writing: return "Writing tools"
+        case .writing: return model.pastedDraft == nil ? "Writing tools" : "Copied text"
         case .tools: return "All tools"
         case .emoji: return "Emoji"
         default: return "Reword"
@@ -209,7 +217,7 @@ public struct KeyboardWorkspace: View {
                 tile("Hinglish","globe") { model.run("Hinglish") }
                 tile("Vibe Pad","scope") { open(.vibe) }
                 tile("Voice","waveform") { open(.voice) }
-                tile("Undo","arrow.uturn.backward") { model.restore(); model.close() }
+                tile("Undo","arrow.uturn.backward") { model.close(); model.restore() }
                     .disabled(!model.canUndo).opacity(model.canUndo ? 1 : 0.45)
                 tile("Cursor ←","arrow.left") { model.move(-1) }
                 tile("Cursor →","arrow.right") { model.move(1) }
@@ -220,13 +228,26 @@ public struct KeyboardWorkspace: View {
             }
         }
     }
+    private var pasteForWriting: some View {
+        let generation = model.generation
+        return PasteButton(payloadType:String.self) { items in
+            Task { @MainActor in model.stagePaste(items, generation:generation) }
+        }
+        .buttonBorderShape(.capsule)
+        .controlSize(.small)
+        .accessibilityHint("Preview copied text in Writing Tools without inserting it.")
+    }
     private var clipboard: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:8) {
                 if model.full {
                     HStack {
-                        pill("Paste",primary:true) { model.readClipboard(pin:false) }
+                        pill("Paste into field",primary:true) { model.readClipboard(pin:false) }
                         pill("Pin clipboard") { model.readClipboard(pin:true) }
+                    }
+                    HStack {
+                        pasteForWriting
+                        Text("Use copied text in Writing Tools").font(.caption)
                     }
                     Text(model.isTest ? "Test pins disappear when you leave the tester." : "Only pinned clips are saved. Avoid pinning passwords or codes.")
                         .font(.caption)
@@ -259,12 +280,40 @@ public struct KeyboardWorkspace: View {
         case .writing:
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if let tone = model.tone { Text(tone).foregroundStyle(.orange).font(.caption) }
+                    if let draft = model.pastedDraft {
+                        HStack(alignment:.top) {
+                            DisclosureGroup {
+                                Text(verbatim:draft.text).font(.caption)
+                                    .frame(maxWidth:.infinity,alignment:.leading)
+                                    .textSelection(.enabled)
+                            } label: {
+                                Text("Preview · \(draft.text.count) \(draft.text.count == 1 ? "character" : "characters")")
+                                    .font(.caption.bold())
+                            }
+                            pill("Use field",compact:true) { model.useField() }
+                        }
+                        Text("Choose an action to use the copied text.").font(.caption)
+                    } else {
+                        if let tone = model.tone { Text(tone).foregroundStyle(.orange).font(.caption) }
+                        if model.full {
+                            HStack {
+                                pasteForWriting
+                                Text("Missing text? Select All → Copy in your app, then paste here.").font(.caption)
+                            }
+                        } else {
+                            Text("Select part of a draft or leave the cursor anywhere for the whole draft.").font(.caption)
+                        }
+                    }
+                    if !model.message.isEmpty { Text(model.message).font(.caption).foregroundStyle(.orange) }
                     if !model.full { Text("Cloud tools need Allow Full Access. Fix can work offline.").font(.caption) }
-                    Text("Choose an action for selected text or the draft before your cursor. Reply uses a selection or a copied message.").font(.caption)
                     LazyVGrid(columns: columns, spacing: 6) {
                         ForEach(model.actions,id: \.self) { name in pill(name,primary:p.toolbar.contains(name)) { model.run(name) } }
-                        pill("Vibe Pad") { open(.vibe) }
+                        pill("Vibe Pad") {
+                            if model.pastedDraft != nil { model.panel = .vibe } else { open(.vibe) }
+                        }
+                    }
+                    if model.pastedDraft == nil && model.full {
+                        Text("Actions use your selection or the draft. In an empty field, Reply uses the clipboard.").font(.caption)
                     }
                 }
             }
@@ -369,31 +418,70 @@ public struct KeyboardWorkspace: View {
     }
     private var result: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if model.reading {
+                Text(model.committing ? "Updating and checking your text…" :
+                     (model.ready ? "Checking draft before replacement…" : "Reading draft…"))
+                    .font(.caption.weight(.medium)).foregroundStyle(colors.inkMuted)
+            } else if let summary = model.captureSummary {
+                Text(summary).font(.caption.weight(.medium)).foregroundStyle(colors.inkMuted)
+                    .lineLimit(2).minimumScaleFactor(0.85)
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     if !model.message.isEmpty { Text(model.message).font(.caption).foregroundStyle(.orange) }
-                    if model.compare || model.working {
+                    if model.compare && model.full && model.capture?.scope != .clipboard {
+                        Text("Text missing? Use Select All → Copy in your app, then tap Paste below.").font(.caption)
+                    }
+                    if model.compare || (model.working && !model.reading) {
                         Text(model.source).foregroundStyle(colors.inkMuted)
                         Divider()
                     }
-                    Text(model.output).font(.system(size: 16))
-                    if model.ready && !model.canReplace && !model.insertOnly {
-                        Text("For longer drafts, emoji or mid-sentence edits, select the text first.").font(.caption)
+                    if model.recoveryText.isEmpty {
+                        Text(model.output).font(.system(size: 16))
+                    } else {
+                        Text(model.recoveryText).font(.system(size:16)).textSelection(.enabled)
+                    }
+                    if model.ready && !model.working && !model.canReplace && model.capture?.scope == .clipboard {
+                        Text("Copy the result, then use Select All → Paste in your app. Reword couldn’t match the full selection.")
+                            .font(.caption).foregroundStyle(colors.inkMuted)
+                    } else if model.ready && !model.working && !model.canReplace {
+                        Text(model.capture?.scope == .draft && !model.insertOnly
+                             ? "Use Select All on the original to enable Replace, or copy the result."
+                             : "The text or cursor changed. Try again or copy the result.")
+                            .font(.caption).foregroundStyle(colors.inkMuted)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             ScrollView(.horizontal,showsIndicators: false) {
                 HStack(spacing: 5) {
-                    if model.ready {
-                        if model.canReplace || model.insertOnly {
-                            pill(model.insertOnly && model.snapshot()?.selected.isEmpty == true ? "Insert" : "Replace",primary:true) { model.apply() }
+                    if model.needsSelection && !model.working {
+                        pill("Try again",primary:true) { model.run(model.action, retry:true) }
+                    }
+                    if model.ready && !model.working {
+                        if let plan = model.editPlan {
+                            pill(plan == .insert ? "Insert" : "Replace",primary:true) { model.apply() }
                         }
-                        if model.full && !model.isTest { pill("Copy") { UIPasteboard.general.string = model.output; model.label = "Copied" } }
+                        if model.full && !model.isTest {
+                            pill(model.capture?.scope == .clipboard ? "Copy result" : "Copy",primary:!model.canReplace) {
+                                UIPasteboard.general.string = model.output
+                                model.label = "Copied"
+                            }
+                        }
                         if model.action == "Hinglish" { pill("Flip") { model.flipLanguage() } }
                         pill(model.compare ? "Hide original" : "Compare") { model.compare.toggle() }
                     }
-                    if !model.working && !model.source.isEmpty { pill("Retry") { model.run(model.action, retry: true) } }
-                    if model.working { pill("Cancel") { model.close() } }
+                    if model.full && !model.working && model.recoveryText.isEmpty && model.capture?.scope != .clipboard {
+                        pasteForWriting
+                    }
+                    if !model.recoveryText.isEmpty {
+                        if model.full && !model.isTest {
+                            pill("Copy original", primary:true) { UIPasteboard.general.string = model.recoveryText; model.label = "Copied" }
+                            if !model.output.isEmpty { pill("Copy result") { UIPasteboard.general.string = model.output; model.label = "Copied" } }
+                        }
+                    } else if !model.working && !model.source.isEmpty {
+                        pill("Retry") { model.run(model.action, retry: true) }
+                    }
+                    if model.working && !model.committing { pill("Cancel") { model.close() } }
                 }
             }
         }

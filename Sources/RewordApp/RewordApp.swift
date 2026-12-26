@@ -33,8 +33,14 @@ struct Home: View {
             List {
                 Section {
                     VStack(alignment: .leading,spacing: 12) {
-                        Label(prefs.privateMode ? "Offline" : prefs.provider.rawValue, systemImage: prefs.privateMode ? "lock.fill" : "sparkles")
-                            .font(.subheadline.bold())
+                        HStack(spacing: 12) {
+                            RewordLogo(size: 46)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Reword").font(.title3.bold())
+                                Label(prefs.privateMode ? "Offline" : prefs.provider.rawValue, systemImage: prefs.privateMode ? "lock.fill" : "sparkles")
+                                    .font(.caption.bold()).opacity(0.9)
+                            }
+                        }
                         Text("Write in your own voice.").font(.title2.bold())
                         Text("Type below and use the globe to choose Reword. Tap the sparkles for writing tools or the grid for shortcuts.").font(.subheadline)
                         TextField("Try your keyboard",text:$draft,axis:.vertical).padding(12)
@@ -63,7 +69,7 @@ struct Home: View {
                 }
                 Section("Privacy") {
                     Toggle("Block cloud requests",isOn:$prefs.privateMode)
-                    Text("Typing and suggestions stay on this device. Writing tools send the chosen text, instructions and style samples to your provider. Reply can send clipboard text. Voice uploads only when you tap Transcribe. Blocking new requests cannot recall earlier uploads.").font(.footnote)
+                    Text("Typing and suggestions stay on this device. Writing tools send the chosen text, instructions and style samples to your provider. Pasting in Writing Tools previews copied text. Choosing an action sends it to your provider. Reply in an empty field can also send clipboard text. Voice uploads only when you tap Transcribe. Blocking new requests cannot recall earlier uploads.").font(.footnote)
                     Button("Clear shared transcript") { store.transcript = "" }
                 }
             }.navigationTitle("Reword")
@@ -207,14 +213,15 @@ private struct ResponseSection: View {
         Section("Typing & Response") {
             Toggle("Fast typing",isOn:$response.fast)
             if response.fast {
-                Text("Popups clear sooner and suggestions wait for a brief pause. Letters and Backspace default to 400 ms unless you set a delay.").font(.caption)
+                Text("Popups clear sooner and suggestions wait for a brief pause. Letter holds default to 400 ms. Backspace has its own delay.").font(.caption)
             }
-            responseDelay("Letters and Backspace", $response.holdMS, 150...600, step:25)
+            responseDelay("Long press on letters", $response.holdMS, 150...600, step:25)
             responseDelay("Hold Space for cursor", $response.cursorMS, 100...400, step:10)
+            responseDelay("Hold Backspace to repeat", $response.backspaceMS, 100...500, step:10)
             Picker("Backspace repeat",selection:$response.deleteSpeed) {
-                Text("Slow").tag(0)
-                Text("Normal").tag(1)
-                Text("Fast").tag(2)
+                Text("Slow (60 ms)").tag(0)
+                Text("Normal (50 ms)").tag(1)
+                Text("Fast (40 ms)").tag(2)
             }
             Button("Reset response settings") { response = TypingResponse() }
         }

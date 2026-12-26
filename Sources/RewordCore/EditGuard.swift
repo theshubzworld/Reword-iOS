@@ -1,6 +1,6 @@
 import Foundation
 
-// Replace only a visible selection or the exact suffix captured when the request started.
+// A snapshot represents only the window exposed by the host app.
 public struct EditSnapshot: Equatable {
     public let document: UUID
     public let before: String?
@@ -12,17 +12,21 @@ public struct EditSnapshot: Equatable {
         self.after = after
         self.selected = selected ?? ""
     }
-    public var source: String { selected.isEmpty ? (before ?? "") : selected }
+    // This is a local window only. Cloud actions use DraftScan for unselected text.
+    public var source: String { selected.isEmpty ? (before ?? "") + (after ?? "") : selected }
     public func canReplace(_ now: EditSnapshot) -> Bool {
         guard self == now, !source.isEmpty else { return false }
-        if !selected.isEmpty { return true }
-        // Limit repeated deletes to simple short drafts. Composed/complex text requires selection.
-        return (after ?? "").isEmpty && source.utf16.count <= 160 && source.allSatisfy { $0.utf16.count == 1 }
+        // Only a selection permits immediate replacement. A caret requires a scan.
+        return !selected.isEmpty
     }
     public func canUndo(in now: EditSnapshot, inserted: String) -> Bool {
-        guard document == now.document, !inserted.isEmpty, inserted.utf16.count <= 160,
-              inserted.allSatisfy({ $0.utf16.count == 1 }), now.selected.isEmpty,
-              let left = now.before, left.hasSuffix(inserted), after == now.after else { return false }
+        guard document == now.document, !inserted.isEmpty else { return false }
+        if !now.selected.isEmpty {
+            let prefix = selected.isEmpty ? "" : (before ?? "")
+            return now.selected == inserted && (now.before ?? "") == prefix &&
+                (now.after ?? "") == (after ?? "")
+        }
+        guard let left = now.before, left.hasSuffix(inserted), after == now.after else { return false }
         let prefix = selected.isEmpty ? "" : (before ?? "")
         return String(left.dropLast(inserted.count)) == prefix
     }
@@ -262,6 +266,10 @@ struct FeedbackCadence {
     private var lastDelete = -Double.infinity
     private var lastSelection = -Double.infinity
 
+    mutating func beginSymbolGesture() {
+        lastSelection = -Double.infinity
+    }
+
     mutating func pulse(_ event: FeedbackEvent, strength: Double, clicks: Bool,
                         now: TimeInterval) -> (strength: Double, click: Bool) {
         let base = min(1, max(0, strength))
@@ -278,13 +286,15 @@ struct FeedbackCadence {
             lastDelete = now
             return (base * 0.55, clicks)
         case .symbolMove:
-            guard base > 0, now - lastSelection >= 0.09 else { return (0, false) }
+            guard base > 0, now - lastSelection >= 0.040 else { return (0, false) }
             lastSelection = now
-            return (base * 0.45, false)
+            return (base * 0.20, false)
         case .symbolCommit:
-            let recentTick = now - lastSelection < 0.08
+            // A swipe already confirmed its highlighted choice. Only a plain
+            // tap or a flick without an intermediate highlight needs a pulse.
+            let alreadyFelt = lastSelection.isFinite
             lastSelection = -Double.infinity
-            return (recentTick ? 0 : base, clicks)
+            return (alreadyFelt ? 0 : base * 0.20, clicks)
         }
     }
 }
@@ -302,6 +312,11 @@ public struct TypingResponse: Codable, Equatable, Sendable {
     }
     private var cursor: Int?
     private var repeatRate: Int?
+    private var deleteHold: Int?
+    public var backspaceMS: Int {
+        get { min(500, max(100, deleteHold ?? 150)) }
+        set { deleteHold = min(500, max(100, newValue)) }
+    }
     public var holdMS: Int {
         get { min(600, max(150, hold ?? (fast ? 400 : 300))) }
         set { hold = min(600, max(150, newValue)) }
@@ -314,7 +329,15 @@ public struct TypingResponse: Codable, Equatable, Sendable {
         get { min(2, max(0, repeatRate ?? 1)) }
         set { repeatRate = min(2, max(0, newValue)) }
     }
-    var repeatMS: Int { [120,80,45][deleteSpeed] }
+    var repeatMS: Int { [60,50,40][deleteSpeed] }
+    func delayMS(for key: String, punctuation: Bool) -> Int {
+        if punctuation { return punctuationMS }
+        switch key {
+        case "delete": return backspaceMS
+        case "space": return cursorMS
+        default: return holdMS
+        }
+    }
     var previewMS: Int { fast ? 20 : 65 }
     var checkMS: Int { fast ? 95 : 55 }
 }

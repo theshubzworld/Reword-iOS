@@ -16,6 +16,7 @@ public struct KeySurface: View, Equatable {
     public var move: (Int) -> Void
     public var tracking: (Bool) -> Void
     private let repeatedDelete: () -> Void
+    private let symbolBegan: () -> Void
     private let symbolChanged: () -> Void
     private let insertSymbol: (String) -> Void
     @State private var popups = PopupState()
@@ -26,7 +27,8 @@ public struct KeySurface: View, Equatable {
                 globe: Bool = true, wide: Bool = false, extra: String = "", enter: String = "return",
                 tap: @escaping (String) -> Void = { _ in }, move: @escaping (Int) -> Void = { _ in },
                 tracking: @escaping (Bool) -> Void = { _ in },
-                repeatedDelete: (() -> Void)? = nil, symbolChanged: @escaping () -> Void = {},
+                repeatedDelete: (() -> Void)? = nil, symbolBegan: @escaping () -> Void = {},
+                symbolChanged: @escaping () -> Void = {},
                 insertSymbol: ((String) -> Void)? = nil) {
         self.prefs = prefs
         self.page = page
@@ -40,6 +42,7 @@ public struct KeySurface: View, Equatable {
         self.move = move
         self.tracking = tracking
         self.repeatedDelete = repeatedDelete ?? { tap("delete") }
+        self.symbolBegan = symbolBegan
         self.symbolChanged = symbolChanged
         self.insertSymbol = insertSymbol ?? tap
     }
@@ -53,11 +56,14 @@ public struct KeySurface: View, Equatable {
     private func key(_ token: String, icon: String = "", width: CGFloat? = nil, secondary: Bool = false, quick: Bool = false) -> some View {
         TouchKey(label: token == "enter" ? enter : token, icon: icon, alternate: secondary,
                  palette: palette, prefs: prefs, active: token == "shift" && upper,
-                 tap: { if !alternatives.isEmpty { alternatives = [] }; tap(token) }, move: move,
+                 tap: {
+                     if !alternatives.isEmpty { alternatives = [] }
+                     if quick { insertSymbol(token) } else { tap(token) }
+                 }, move: move,
                  tracking: tracking, popups: popups,
                  hint: page == 0 && prefs.letterSymbols ? SymbolKeys.hints[token.lowercased()] : nil,
                  quick: quick, insert: quick ? insertSymbol : tap,
-                 repeatedDelete: repeatedDelete, symbolChanged: symbolChanged,
+                 repeatedDelete: repeatedDelete, symbolBegan: symbolBegan, symbolChanged: symbolChanged,
                  show: { alternatives = $0 })
             .frame(width: width)
     }
@@ -375,7 +381,7 @@ private struct TouchKey: View {
     let hint: String?
     let quick: Bool
     let insert: (String) -> Void
-    let repeatedDelete: () -> Void, symbolChanged: () -> Void
+    let repeatedDelete: () -> Void, symbolBegan: () -> Void, symbolChanged: () -> Void
     let show: ([String]) -> Void
     @GestureState private var touching = false
     @State private var pressed = false
@@ -393,25 +399,31 @@ private struct TouchKey: View {
     }
 
     private func begin(_ frame: CGRect) {
-        KeyFeedback.prepare(prefs.feedback)
+        let down = ContinuousClock.now
         pressed = true
         held = false
+        if label == "delete" { tap() }
+        else { KeyFeedback.prepare(prefs.feedback) }
+        if quick { symbolBegan() }
         if label == "space" { cursor = SpacebarCursor() }
         if prefs.previews && !small && icon.isEmpty {
             popups.present(KeyPopup(owner:owner,text:label,frame:frame))
         }
-        if label == "delete" { tap() }
         guard quick || hint != nil || label == "space" || label == "delete" || Self.accents[label.lowercased()] != nil else { return }
+        let timing = prefs.response
+        let delay = timing.delayMS(for:label, punctuation:quick)
         repeating = Task { @MainActor in
             do {
-                let delay = quick ? prefs.response.punctuationMS :
-                    (label == "space" ? prefs.response.cursorMS : prefs.response.holdMS)
-                try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000)
+                // Measure the delay from touch-down, including time spent on the initial edit.
+                try await Task.sleep(until:down.advanced(by:.milliseconds(delay)), clock:.continuous)
                 guard pressed && !Task.isCancelled else { return }
                 if label == "delete" {
                     while !Task.isCancelled && pressed {
+                        let next = ContinuousClock.now.advanced(by:.milliseconds(timing.repeatMS))
                         repeatedDelete()
-                        try await Task.sleep(nanoseconds: UInt64(prefs.response.repeatMS) * 1_000_000)
+                        // If the host stalls, yield instead of replaying missed deletes.
+                        if next <= ContinuousClock.now { await Task.yield() }
+                        else { try await Task.sleep(until:next, clock:.continuous) }
                     }
                 } else if label == "space" {
                     if !cursor.active { cursor.engage(); held = true; tracking(true) }

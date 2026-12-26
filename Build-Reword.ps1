@@ -20,7 +20,7 @@ foreach ($item in 'Sources','Support','Tests','Package.swift','xtool.yml') {
 Write-Host 'Running Swift checks and building Reword 2.0...' -ForegroundColor Cyan
 $started = [DateTime]::UtcNow.AddSeconds(-2)
 Invoke-RewordLinux -Stage 'Swift test compilation' -Directory $staging -Command @(
-    'swiftc','-swift-version','5','Sources/RewordCore/EditGuard.swift',
+    'swiftc','-swift-version','5','Sources/RewordCore/EditGuard.swift', 'Sources/RewordCore/DraftScan.swift',
     'Sources/RewordCore/LocalToneRadar.swift','Tests/main.swift','-o','./core-checks'
 )
 Invoke-RewordLinux -Stage 'Swift tests' -Directory $staging -Command @('./core-checks')

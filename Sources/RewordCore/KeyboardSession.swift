@@ -7,6 +7,7 @@ import SwiftUI
     var documentContextBeforeInput: String? { get }
     var documentContextAfterInput: String? { get }
     var selectedText: String? { get }
+    var hasText: Bool { get }
     var keyboardType: UIKeyboardType? { get }
     var returnKeyType: UIReturnKeyType? { get }
     var autocapitalizationType: UITextAutocapitalizationType? { get }
@@ -60,6 +61,7 @@ public final class KeyboardSession: ObservableObject {
     @Published var working = false
     @Published var compare = false
     @Published var canUndo = false
+    @Published var showUndoHint = false
     @Published var ready = false
     @Published var recent = SettingsStore.shared.recentEmoji
     @Published var special = ""
@@ -132,17 +134,34 @@ public final class KeyboardSession: ObservableObject {
     private var lastSpace: SpaceTap?
     private var pending: Task<Void,Never>?
     private var undo: (EditSnapshot, String)?
+    // If UIKit dismisses the keyboard mid-edit, offer the pre-edit text only
+    // when this same field returns. Never persist it or write it automatically.
+    private var interrupted: (document: UUID, text: String)?
     private var target: EditSnapshot?
+    @Published private(set) var capture: WritingCapture?
+    @Published private(set) var pastedDraft: WritingCapture?
+    @Published private(set) var reading = false
+    @Published private(set) var committing = false
+    @Published private(set) var recoveryText = ""
+    @Published private(set) var needsSelection = false
+    @Published private var resultContext: EditSnapshot?
+    @Published private var resultProvider = ""
+    var captureSummary: String? {
+        guard let capture else { return nil }
+        return capture.summary(action:action, provider:resultProvider)
+    }
     private var requestPrefs: Preferences?
-    private var generation = 0
+    private(set) var generation = 0
     private var word = "", correction: String?
     private var correctionUndo: (UUID,String,String,String?)?
     var insertOnly: Bool { ["Reply","Explain","Answer","Explain code"].contains(action) }
     var actions: [String] { Writing.actions + Writing.saved(prefs).keys.sorted() }
-    var canReplace: Bool {
-        guard let now = snapshot(), let target else { return false }
-        return target.canReplace(now)
+    var editPlan: WritingCapture.Edit? {
+        guard ready, !working, let resultContext, let capture else { return nil }
+        return capture.edit(at:resultContext,insertOnly:insertOnly,
+                            hasText:capture.scope != .clipboard || input.hasText)
     }
+    var canReplace: Bool { editPlan != nil }
 
     public func appear() {
         suspended = false
@@ -187,6 +206,12 @@ public final class KeyboardSession: ObservableObject {
         panel = .keys
         clipboardStatus = ""
         target = nil
+        capture = nil
+        pastedDraft = nil
+        recoveryText = ""
+        resultProvider = ""
+        resultContext = nil
+        needsSelection = false
         requestPrefs = nil
         output = ""
         source = ""
@@ -202,7 +227,7 @@ public final class KeyboardSession: ObservableObject {
     // UIKit sends text and selection callbacks for the same edit. Let the insert
     // finish first, then read the document once on the next main queue turn.
     public func queueRefresh() {
-        guard !suspended, !cursorActive, !refreshQueued else { return }
+        guard !suspended, !cursorActive, !reading, !refreshQueued else { return }
         refreshQueued = true
         DispatchQueue.main.async { [weak self] in
             self?.refreshQueued = false
@@ -214,17 +239,29 @@ public final class KeyboardSession: ObservableObject {
         tone = LocalToneRadar.analyze(String(text.suffix(500))).badgeLabel
     }
     public func refresh() {
-        guard !suspended, !cursorActive, let proxy, let now = snapshot() else { return }
+        guard !suspended, !cursorActive, !reading, let proxy, let now = snapshot() else { return }
         if !transcript.isEmpty && store.transcript.isEmpty { transcript = "" }
         if let target, target.document != now.document {
             self.target = nil
             close()
             return
         }
+        if panel == .keys, let backup = interrupted, backup.document == now.document {
+            interrupted = nil
+            target = now
+            panel = .result
+            action = "Interrupted edit"
+            recoveryText = backup.text
+            message = "Check your draft. The text from before the interruption is below."
+        }
+        if panel == .result && resultContext != now { resultContext = now }
         if let (prior, inserted) = undo {
-            let enabled = prior.canUndo(in:now, inserted:inserted)
+            // Keep Undo discoverable when the host clips a long result.
+            // restore() still requires the exact text and surrounding context.
+            let enabled = prior.document == now.document
             if enabled != canUndo { canUndo = enabled }
-            if prior.document != now.document { undo = nil }
+            if !enabled { undo = nil }
+            if showUndoHint && (!enabled || prior.canUndo(in:now, inserted:inserted)) { showUndoHint = false }
         } else if canUndo { canUndo = false }
 
         guard now != lastSnapshot || page != lastPage else { return }
@@ -337,6 +374,7 @@ public final class KeyboardSession: ObservableObject {
 
     func haptic() { KeyFeedback.play(prefs.feedback) }
     private var cadence = FeedbackCadence()
+    func beginSymbolGesture() { cadence.beginSymbolGesture() }
     func keyFeedback(_ event: FeedbackEvent = .key) {
         let pulse = cadence.pulse(event, strength:prefs.feedback, clicks:prefs.keyClicks && !isTest,
                                   now:ProcessInfo.processInfo.systemUptime)
@@ -350,8 +388,15 @@ public final class KeyboardSession: ObservableObject {
         else { shifted.toggle(); locked = false }
         lastShift = Date()
     }
+    private func invalidateRewriteUndo() {
+        guard undo != nil else { return }
+        undo = nil
+        canUndo = false
+        showUndoHint = false
+    }
     func type(_ text: String, symbol: Bool = false) {
         guard let proxy else { return }
+        invalidateRewriteUndo()
         correctionUndo = nil
         lastSpace = nil
         keyFeedback(symbol ? .symbolCommit : (text == "\n" ? .spaceOrReturn : .key))
@@ -384,6 +429,7 @@ public final class KeyboardSession: ObservableObject {
         lastSpace = nil
         dismissSuggestions()
         guard let edit = previous.edit(in:now, replacement:text) else { return }
+        invalidateRewriteUndo()
         keyFeedback()
         for _ in 0..<edit.deletions { input.deleteBackward() }
         input.insertText(edit.insertion)
@@ -398,6 +444,7 @@ public final class KeyboardSession: ObservableObject {
         let old = word
         let prefix = String(before.dropLast(old.count))
         guard proxy.documentContextAfterInput?.first?.isLetter != true else { return }
+        invalidateRewriteUndo()
         if feedback { keyFeedback() }
         if text.hasPrefix(old) {
             proxy.insertText(String(text.dropFirst(old.count)) + " ")
@@ -414,6 +461,7 @@ public final class KeyboardSession: ObservableObject {
     private var correctedCount = 0
     func space() {
         guard let proxy else { return }
+        invalidateRewriteUndo()
         keyFeedback(.spaceOrReturn)
         let timestamp = ProcessInfo.processInfo.systemUptime
         let previousTap = lastSpace
@@ -459,13 +507,14 @@ public final class KeyboardSession: ObservableObject {
     func delete(repeating: Bool = false) {
         lastSpace = nil
         guard let proxy else { return }
-        keyFeedback(repeating ? .deleteRepeat : .delete)
+        invalidateRewriteUndo()
         if let (doc, left, old, right) = correctionUndo, doc == proxy.documentIdentifier,
            proxy.documentContextBeforeInput == left, proxy.documentContextAfterInput == right,
            (proxy.selectedText ?? "").isEmpty {
             for _ in 0..<correctedCount { proxy.deleteBackward() }
             proxy.insertText(old)
         } else { proxy.deleteBackward() }
+        keyFeedback(repeating ? .deleteRepeat : .delete)
         correctionUndo = nil
         queueRefresh()
     }
@@ -482,7 +531,7 @@ public final class KeyboardSession: ObservableObject {
         let task = LocalToneRadar.looksHinglish(source) ? "Translate into casual Hinglish in Latin script." : "Translate into natural English."
         let previous = prefs.instruction
         prefs.instruction = task
-        run("Custom")
+        run("Custom", reuseClipboard:true)
         prefs.instruction = previous
     }
     func vibe(serious: Double, detailed: Double) {
@@ -491,44 +540,173 @@ public final class KeyboardSession: ObservableObject {
         run("Custom")
         prefs.instruction = style
     }
-    func run(_ name: String, retry: Bool = false) {
-        guard let now = snapshot() else { return }
-        if isTest {
-            close()
-            action = name
-            panel = .result
-            source = now.source
-            target = now
-            if name == "Fix" && !source.trimmed.isEmpty {
-                output = LocalToneRadar.quickClean(source)
-                ready = true
-                label = "Offline"
+    // Proxy context changes may arrive a few frames after a cursor movement.
+    private func settled(after previous: EditSnapshot, slow: Bool = false) async throws -> EditSnapshot {
+        let attempts = slow ? 10 : 5
+        for attempt in 1...attempts {
+            if !isTest {
+                // Even on cancellation, first observe any move already sent to UIKit
+                // so the verified path can be reversed before returning to typing.
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void,Never>) in
+                    DispatchQueue.main.asyncAfter(deadline:.now() + 0.014) { continuation.resume() }
+                }
             }
-            message = "Test mode keeps typing local. Use the installed keyboard for cloud writing."
+            guard !suspended, let now = snapshot(), now.document == previous.document,
+                  now.selected.isEmpty else { throw DraftScan.Failure.incomplete }
+            if isTest || now != previous || attempt == attempts { return now }
+        }
+        throw DraftScan.Failure.incomplete
+    }
+
+    private func readDraft(_ origin: EditSnapshot, parkingFor expected: String? = nil,
+                           retry: Bool = false) async throws -> DraftScan {
+        var scan = DraftScan(origin, stopAtEnd:expected != nil)
+        let start = ProcessInfo.processInfo.systemUptime
+        do {
+            guard var now = snapshot(), now == origin else { throw DraftScan.Failure.incomplete }
+            while let offset = try scan.advance(now) {
+                try Task.checkCancellation()
+                guard !suspended, ProcessInfo.processInfo.systemUptime - start < scan.timeBudget,
+                      snapshot() == now else { throw DraftScan.Failure.incomplete }
+                input.move(offset)
+                now = try await settled(after:now, slow:retry)
+            }
+            guard !Task.isCancelled, let text = scan.text, snapshot() == scan.position,
+                  expected?.utf8.elementsEqual(text.utf8) ?? (scan.position == origin) else {
+                throw DraftScan.Failure.incomplete
+            }
+            return scan
+        } catch {
+            await retrace(scan)
+            // Retry one stalled read only after the original context returns.
+            // An edit, field switch or cancellation must never restart the scan.
+            if case DraftScan.Failure.stalled = error, !retry, !suspended, snapshot() == origin {
+                try await Task.sleep(nanoseconds:90_000_000)
+                guard !suspended, snapshot() == origin else { throw error }
+                return try await readDraft(origin, parkingFor:expected, retry:true)
+            }
+            throw error
+        }
+    }
+
+    private func retrace(_ scan: DraftScan) async {
+        guard !suspended, var now = snapshot() else { return }
+        for step in scan.recoverySteps(at:now) {
+            guard !suspended, snapshot() == now else { break }
+            input.move(step.offset)
+            guard let restored = try? await settled(after:now), restored == step.origin else { break }
+            now = restored
+        }
+    }
+
+    private func startReading() {
+        reading = true
+        deferredCheck?.cancel()
+        deferredCheck = nil
+        lastSnapshot = nil
+        working = true
+    }
+
+    private func finishReading() {
+        committing = false
+        reading = false
+        working = false
+        refresh()
+    }
+
+    // Paste stages text locally. Only a subsequent writing action may submit
+    // it. Never insert it into the editor, pin it or read it back from there.
+    func stagePaste(_ items: [String], generation id: Int) {
+        guard generation == id, !working, !reading, !suspended, full,
+              panel == .writing || panel == .result || panel == .snippets,
+              let now = snapshot(), target == nil || target?.document == now.document else { return }
+        guard let draft = WritingCapture.pasted(items, at:now) else {
+            if panel == .snippets { clipboardStatus = "Copy some text first." }
+            else { message = "Copy some text first." }
             return
         }
-        if !retry && name == "Reply" && now.selected.isEmpty && (!full || prefs.privateMode) {
-            close()
-            panel = .result
-            action = name
-            message = "Reply needs Full Access and cloud requests enabled."
-            return
-        }
-        let input = retry ? source : (name == "Reply" && now.selected.isEmpty ? (full ? UIPasteboard.general.string ?? "" : "") : now.source)
+        close()
+        target = now
+        pastedDraft = draft
+        panel = .writing
+        tone = nil
+    }
+
+    func useField() {
+        close()
+        panel = .writing
+        analyzeTone()
+    }
+
+    func run(_ name: String, retry: Bool = false, reuseClipboard: Bool = false) {
+        guard !reading, let now = snapshot() else { return }
         let options = retry ? (requestPrefs ?? prefs) : prefs
-        let captured = retry ? target : now
+        let previous = (retry || reuseClipboard) && capture?.scope == .clipboard ? capture : nil
+        let copied = pastedDraft ?? previous
+        if let copied, copied.origin.document != now.document { close(); return }
         close()
         panel = .result
         action = name
-        source = input
-        target = captured
-        guard !input.trimmed.isEmpty else {
-            message = name == "Reply" ? "Select a message or copy it first. Clipboard access requires Full Access." : "Select text or type a draft before the cursor."
+        target = now
+        requestPrefs = options
+        resultContext = now
+        if let copied {
+            submit(WritingCapture(origin:now, text:copied.text, scope:.clipboard), options:options)
             return
         }
-        requestPrefs = options
-        if !full || options.privateMode || store.group == nil {
-            message = options.privateMode ? "Privacy mode is on." : (!full ? "Enable Allow Full Access for cloud tools." : "Sharing unavailable. Check Setup in Reword.")
+        if !now.selected.isEmpty {
+            submit(WritingCapture(origin:now,text:now.selected,scope:.selected),options:options)
+            return
+        }
+        if name == "Reply" && now.source.isEmpty && !input.hasText && !isTest {
+            guard full, !options.privateMode else {
+                message = "Reply needs Full Access and cloud requests enabled."
+                return
+            }
+            let clipboard = UIPasteboard.general.string ?? ""
+            submit(WritingCapture(origin:now,text:clipboard,scope:.clipboard),options:options)
+            return
+        }
+        guard !now.source.isEmpty else {
+            message = "Type a draft or use Select All if this app hides the text."
+            needsSelection = true
+            return
+        }
+        let id = generation
+        startReading()
+        pending = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let scan = try await readDraft(now)
+                guard let text = scan.text, snapshot() == now else { throw DraftScan.Failure.incomplete }
+                finishReading()
+                guard id == generation, !Task.isCancelled else { return }
+                submit(WritingCapture(origin:now,text:text,scope:.draft),options:options)
+            } catch {
+                finishReading()
+                guard id == generation, !Task.isCancelled else { return }
+                needsSelection = true
+                message = "Couldn’t verify the entire draft. Nothing was sent. In your app, use Select All → Copy. Tap Paste here, then choose your action."
+            }
+        }
+    }
+
+    private func submit(_ captured: WritingCapture, options: Preferences) {
+        let input = captured.text
+        let name = action
+        guard !input.trimmed.isEmpty else {
+            message = name == "Reply" ? "Select a message or copy it first." : "Select or type some text first."
+            return
+        }
+        capture = captured
+        source = input
+        resultProvider = options.provider.rawValue
+        if isTest || !full || options.privateMode || store.group == nil {
+            resultProvider = "Offline"
+            if isTest { message = "Test mode keeps typing local. Use the installed keyboard for cloud writing." }
+            else {
+                message = options.privateMode ? "Privacy mode is on." : (!full ? "Enable Allow Full Access for cloud tools." : "Sharing unavailable. Check Setup in Reword.")
+            }
             if name == "Fix" { output = LocalToneRadar.quickClean(input); label = "Offline cleanup"; ready = true }
             return
         }
@@ -542,7 +720,8 @@ public final class KeyboardSession: ObservableObject {
                 }
                 guard let self, generation == id else { return }
                 output = answer.0
-                label = answer.1 + " · " + String(format: "%.1f s", Date().timeIntervalSince(start))
+                resultProvider = answer.1
+                label = String(format: "%.1f s", Date().timeIntervalSince(start))
                 ready = true
                 working = false
             } catch {
@@ -550,36 +729,192 @@ public final class KeyboardSession: ObservableObject {
                 working = false
                 message = error.localizedDescription
                 output = ""
-                if name == "Fix" { output = LocalToneRadar.quickClean(input); label = "Offline cleanup"; ready = true }
+                if name == "Fix" { output = LocalToneRadar.quickClean(input); resultProvider = "Offline"; label = "Offline cleanup"; ready = true }
             }
         }
     }
+
+    private func completeEdit(original: EditSnapshot, result: String, undoing: Bool) {
+        showUndoHint = false
+        undo = undoing ? nil : (original, result)
+        correctionUndo = nil
+        close()
+    }
+
     func apply() {
-        guard ready, !output.isEmpty, let proxy, let target, let now = snapshot(), now == target else {
+        guard !working, ready, !output.trimmed.isEmpty, let capture, let now = snapshot(),
+              let plan = capture.edit(at:now,insertOnly:insertOnly,
+                                      hasText:capture.scope != .clipboard || input.hasText) else {
             message = "Draft changed. Copy the result or start again."
             return
         }
-        if insertOnly && now.selected.isEmpty {
-            guard (now.after ?? "").isEmpty else { message = "Move to the end or use Copy."; return }
-            proxy.insertText(output)
+        switch plan {
+        case .insert:
+            input.insertText(output)
             undo = nil
-        } else {
-            guard target.canReplace(now) else { message = "Select the exact text first, or copy the result."; return }
-            if target.selected.isEmpty { for _ in target.source { proxy.deleteBackward() } }
-            proxy.insertText(output)
-            undo = (target, output)
+            close()
+        case .replaceSelection:
+            input.insertText(output)
+            completeEdit(original:now, result:output, undoing:false)
+        case .verifyDraft:
+            // Undo needs the full original even if the visible window was clipped.
+            let original = EditSnapshot(now.document, capture.text, "", nil)
+            performEdit(at:now, original:original, result:output, undoing:false)
         }
-        close()
     }
+
     func restore() {
-        guard let (original, inserted) = undo, let proxy, let now = snapshot(), original.canUndo(in: now, inserted: inserted) else {
-            undo = nil
-            canUndo = false
+        guard !working, !reading, let (original, inserted) = undo, let now = snapshot(),
+              original.document == now.document else { return }
+        if !now.selected.isEmpty {
+            guard original.canUndo(in:now, inserted:inserted) else {
+                showUndoHint = true
+                return
+            }
+            input.insertText(original.source)
+            completeEdit(original:original, result:inserted, undoing:true)
             return
         }
-        undo = nil
-        for _ in inserted { proxy.deleteBackward() }
-        proxy.insertText(original.source)
-        refresh()
+        showUndoHint = false
+        panel = .result
+        action = "Undo"
+        target = now
+        performEdit(at:now, original:original, result:inserted, undoing:true)
+    }
+
+    // An edit has two phases. Cancellation is safe while scanning. Once the
+    // first delete is sent, finish or recover before accepting new key taps.
+    private func performEdit(at now: EditSnapshot, original: EditSnapshot, result: String, undoing: Bool) {
+        let removing = undoing ? result : original.source
+        let inserting = undoing ? original.source : result
+        let selection = original.selected.isEmpty ? nil : original
+        let id = generation
+        startReading()
+        pending = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let scan = try await readDraft(now, parkingFor:selection == nil ? removing : nil)
+                guard id == generation, !Task.isCancelled, !suspended,
+                      let plan = DraftEdit(scan, removing:removing, selection:selection),
+                      snapshot() == scan.position, plan.matches(scan.position, hasText:input.hasText) else {
+                    await retrace(scan)
+                    throw DraftScan.Failure.incomplete
+                }
+                committing = true
+                interrupted = (now.document, removing)
+                let outcome = await commit(plan, at:scan.position, inserting:inserting)
+                if case .restored = outcome { await retrace(scan) }
+                if !Task.isCancelled, id == generation, snapshot()?.document == now.document {
+                    interrupted = nil
+                }
+                finishReading()
+                guard generation == id, !Task.isCancelled else { return }
+                switch outcome {
+                case .applied:
+                    completeEdit(original:original, result:result, undoing:undoing)
+                case .restored:
+                    if undoing { close(); showUndoHint = true }
+                    else { message = "The editor stopped responding. The original is intact. Use Select All, then Replace." }
+                case .uncertain:
+                    // No automatic writes after an unrecognized edit. Keep a
+                    // local copy of the pre-edit text for manual recovery.
+                    invalidateRewriteUndo()
+                    ready = false
+                    compare = false
+                    recoveryText = removing
+                    if undoing { output = inserting }
+                    message = "Editing stopped. Check your draft before continuing. The text from before this edit is below."
+                }
+            } catch {
+                finishReading()
+                guard generation == id, !Task.isCancelled else { return }
+                if undoing { close(); showUndoHint = true }
+                else { message = "Couldn’t verify the draft. Use Select All on the original, then tap Replace." }
+            }
+        }
+    }
+
+    private enum EditOutcome { case applied, restored, uncertain }
+
+    private func commit(_ initial: DraftEdit, at start: EditSnapshot, inserting replacement: String) async -> EditOutcome {
+        var edit = initial
+        var current = start
+        var confirmed = 0
+        var attemptedInsertion = false
+        do {
+            while !edit.finished {
+                guard !suspended, !Task.isCancelled, snapshot() == current,
+                      edit.matches(current, hasText:input.hasText) else { throw DraftScan.Failure.incomplete }
+                let size = edit.batchSize(at:current)
+                for _ in 0..<size {
+                    // Synchronous proxies may already reflect this batch.
+                    // Asynchronous proxies can still show its starting window.
+                    guard !suspended, !Task.isCancelled, let live = snapshot(),
+                          live.document == edit.document, live.selected.isEmpty,
+                          (live.after ?? "") == edit.rightWindow else {
+                        throw DraftScan.Failure.incomplete
+                    }
+                    if live != current && !edit.matches(live, hasText:input.hasText) {
+                        // Let a partial acknowledgement catch up before sending more.
+                        guard edit.sent > confirmed else { throw DraftScan.Failure.incomplete }
+                        break
+                    }
+                    input.deleteBackward()
+                    edit.recordDelete()
+                }
+                current = try await confirmBatch(edit, previous:current)
+                confirmed = edit.sent
+                if !edit.finished { await Task.yield() }
+            }
+            guard !suspended, !Task.isCancelled, snapshot() == current,
+                  edit.matches(current, hasText:input.hasText) else { throw DraftScan.Failure.incomplete }
+            attemptedInsertion = true
+            input.insertText(replacement)
+            let live = try await readAfterWrite(in:edit.document)
+            if edit.resultMatches(before:live.leading, after:live.trailing, replacement:replacement) {
+                return .applied
+            }
+        } catch {
+            // No further deletes. Recover only after a separate full read.
+        }
+        guard edit.sent > 0 else { return .restored }
+        return await recover(edit, confirmed:confirmed, replacement:attemptedInsertion ? replacement : nil)
+    }
+
+    private func confirmBatch(_ edit: DraftEdit, previous: EditSnapshot) async throws -> EditSnapshot {
+        for attempt in 0..<12 {
+            if !isTest && attempt > 0 { try await Task.sleep(nanoseconds:12_000_000) }
+            guard !suspended, !Task.isCancelled, let live = snapshot(),
+                  live.document == edit.document, live.selected.isEmpty,
+                  (live.after ?? "") == edit.rightWindow else { throw DraftScan.Failure.incomplete }
+            if live != previous && edit.matches(live, hasText:input.hasText) { return live }
+            if isTest { break }
+        }
+        throw DraftScan.Failure.incomplete
+    }
+
+    // Verify both sides of the caret, including clipped or paragraph-only
+    // windows. An empty visible window alone does not establish an empty field.
+    private func readAfterWrite(in document: UUID) async throws -> (leading: String, trailing: String, anchor: EditSnapshot) {
+        if !isTest { try await Task.sleep(nanoseconds:60_000_000) }
+        guard !suspended, !Task.isCancelled, let live = snapshot(), live.document == document,
+              live.selected.isEmpty else { throw DraftScan.Failure.incomplete }
+        if live.source.isEmpty && !input.hasText { return ("", "", live) }
+        let scan = try await readDraft(live)
+        guard snapshot() == live else { throw DraftScan.Failure.incomplete }
+        return (scan.leading, scan.trailing, live)
+    }
+
+    private func recover(_ edit: DraftEdit, confirmed: Int, replacement: String?) async -> EditOutcome {
+        guard let live = try? await readAfterWrite(in:edit.document) else { return .uncertain }
+        if let replacement, edit.resultMatches(before:live.leading, after:live.trailing, replacement:replacement) { return .applied }
+        if live.leading == edit.originalLeft && live.trailing == edit.right { return .restored }
+        guard let missing = edit.repair(before:live.leading, after:live.trailing, confirmed:confirmed),
+              !suspended, !Task.isCancelled, snapshot() == live.anchor,
+              input.hasText == (!live.leading.isEmpty || !live.trailing.isEmpty) else { return .uncertain }
+        input.insertText(missing)
+        guard let restored = try? await readAfterWrite(in:edit.document),
+              restored.leading == edit.originalLeft, restored.trailing == edit.right else { return .uncertain }
+        return .restored
     }
 }

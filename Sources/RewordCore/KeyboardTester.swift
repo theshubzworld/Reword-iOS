@@ -10,6 +10,7 @@ private final class PracticeInput: ObservableObject, KeyboardInput {
     var documentContextBeforeInput: String? { buffer.left }
     var documentContextAfterInput: String? { buffer.right }
     var selectedText: String? { nil }
+    var hasText: Bool { !buffer.left.isEmpty || !buffer.right.isEmpty }
     var keyboardType: UIKeyboardType? { .default }
     var returnKeyType: UIReturnKeyType? { .default }
     var autocapitalizationType: UITextAutocapitalizationType? { .sentences }

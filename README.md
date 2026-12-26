@@ -17,7 +17,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/iOS-17%2B-181920?style=flat-square&logo=apple&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0%20(build%2010)-7c3aed?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0%20(build%2014)-7c3aed?style=flat-square" />
   <img alt="Toolchain" src="https://img.shields.io/badge/built%20with-SwiftPM%20%2B%20xtool-2563eb?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" />
 </p>
@@ -30,8 +30,10 @@ Apple’s built-in Writing Tools hide behind extra menus and rewrite casual text
 
 - **Full daily QWERTY:** Lowercase unshifted keys, `123` / `#+=` pages, configurable key height/gap/radius/font/feedback, one-hand layout, smart punctuation, corrections after Space, and cursor scrubbing.
 - **Typing feedback** — Under Keyboard > Typing feedback, try Soft (15%), Balanced (30%) or Crisp (50%). Fine-tune the slider or set it to zero for clicks alone. The app saves your choices. Quick settings only change the current keyboard session. Space and Return feel slightly stronger, and holding Backspace limits repeated feedback without slowing deletion. Test clicks in a text field with Reword selected. The in-app preview tests haptics only.
-- **Quick punctuation** — Swipe sideways or up on the key beside Space. Lift to insert the highlighted mark or drag down to cancel. The popup uses 3–6 symbols and keeps the tap key above its button. In Keyboard > Spacebar shortcuts, tap Popup symbols to replace or reorder alternatives. The hold delay defaults to 60 ms, adjustable from 10 to 300 ms independently of Fast typing.
+- **Backspace** — Touch to delete immediately. Holding starts repeats after 150 ms by default. Under Keyboard > Typing & Response, set the hold delay (100–500 ms) and repeat speed (Slow 60 ms, Normal 50 ms, Fast 40 ms). Letter timing and Fast typing do not affect Backspace.
+- **Quick punctuation** — Swipe sideways or up on the key beside Space. Taps and selection ticks use 20% of your haptic strength. After a tick, lifting inserts the mark without a second vibration. Lift to insert the highlighted mark or drag down to cancel. The popup uses 3–6 symbols and keeps the tap key above its button. In Keyboard > Spacebar shortcuts, tap Popup symbols to replace or reorder alternatives. The hold delay defaults to 60 ms, adjustable from 10 to 300 ms independently of Fast typing.
 - **20 built-in writing actions:** `Fix`, `Improve`, `Humanize`, `Reply`, `Rewrite`, `Professional`, `Casual`, `Shorten`, `Expand`, `Simplify`, `Make clearer`, `Summarize`, `Explain`, `Answer`, `Explain code`, `Translate`, `Hinglish`, `Tone`, `Split`, and `Custom` — plus saved custom prompts and a toolbar editor.
+- **Smart Text Capture** — Highlight a passage to process just that text, or leave the cursor anywhere to use the entire draft. The keyboard checks both sides and retraces its moves before submitting. If any text is missing, use Select All and Copy in the original app. In the keyboard, open Writing Tools and tap Paste. Check Preview and the character count, then choose Humanize or another action. This uses the copied text directly. If the selection does not match, choose Copy result and paste it over the original in the app. Replace and Undo recheck the text and edit in small groups, checking emoji and line breaks individually. If the editor hides too much context, select the original to enable Replace without another AI request. To undo manually, select the exact rewrite and tap Undo. If an interrupted edit cannot be verified, copy the original from the result panel before leaving the keyboard. Scratchpad uses the same selection priority and shows the captured character count and provider.
 - **Human tone guardrails:** 5 personas (`Auto`, `Boss`, `Client`, `Friend`, `Bae`), your own writing samples, and an Anti-AI cliché filter.
 - **4 studio themes + Auto:** `Graphite Glass`, `Ceramic Frost`, `Warm Paper`, and `OLED Stealth` (plus `Auto` matching iOS Light/Dark Mode).
 - **Voice notes & Scratchpad:** Companion SwiftUI app for longer drafts and voice note transcription (Groq `whisper-large-v3-turbo`, OpenAI `gpt-transcribe`, or Gemini).
@@ -47,7 +49,7 @@ Reword-iOS/
 ├── xtool.yml                     # Bundle ID, iconPath, app & keyboard extension
 ├── Support/
 │   ├── AppIcon.png               # Approved 1024×1024 full-bleed iOS icon
-│   ├── RewordApp-Info.plist      # Companion app metadata (v2.0.0, build 10)
+│   ├── RewordApp-Info.plist      # Companion app metadata (v2.0.0, build 14)
 │   ├── RewordKeyboard-Info.plist # com.apple.keyboard-service extension
 │   └── *.entitlements            # App Group sync container
 ├── Sources/

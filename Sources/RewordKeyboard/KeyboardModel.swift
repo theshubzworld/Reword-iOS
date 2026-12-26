@@ -12,6 +12,7 @@ final class LiveKeyboardInput: KeyboardInput {
     var documentContextBeforeInput: String? { proxy?.documentContextBeforeInput }
     var documentContextAfterInput: String? { proxy?.documentContextAfterInput }
     var selectedText: String? { proxy?.selectedText }
+    var hasText: Bool { proxy?.hasText ?? true }
     var keyboardType: UIKeyboardType? { proxy?.keyboardType }
     var returnKeyType: UIReturnKeyType? { proxy?.returnKeyType }
     var autocapitalizationType: UITextAutocapitalizationType? { proxy?.autocapitalizationType }
